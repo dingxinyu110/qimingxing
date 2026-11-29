@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>讲解质量评价 · 小老师</title>
+<style>
+  :root{--bg:#f5f8fc;--panel:#fff;--ink:#20314d;--muted:#7c8ba2;--line:#dfe8f2;--accent:#2f9d67;--soft:#e9f8ef;--bad:#a1362c;--shadow:0 18px 55px rgba(33,56,92,.1)}
+  *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}
+  .wrap{max-width:1120px;margin:auto;padding:18px 16px 48px}.top{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:18px}.top a{color:var(--accent);text-decoration:none}.top b{font-size:1.1rem}
+  .hero,.box{background:var(--panel);border-radius:20px;box-shadow:var(--shadow);padding:22px;margin-bottom:16px}.hero h1{margin:0 0 6px;font-size:1.55rem}.hero p,.hint{color:var(--muted);margin:0;font-size:.9rem}
+  .layout{display:grid;grid-template-columns:minmax(300px,.85fr) minmax(0,1.15fr);gap:16px;align-items:start}@media(max-width:850px){.layout{grid-template-columns:1fr}}
+  h2{font-size:1.1rem;margin:0 0 12px}h3{font-size:.9rem;margin:16px 0 8px}.field{display:block;margin:10px 0;font-size:.88rem;font-weight:700}.field input,.field textarea,select{display:block;width:100%;font:inherit;color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:9px 11px;margin-top:4px;background:#fff}.field textarea{min-height:72px;resize:vertical}.field textarea:focus,.field input:focus,select:focus{outline:2px solid var(--soft);border-color:var(--accent)}
+  button{font:inherit;cursor:pointer;border:0;border-radius:11px;background:var(--accent);color:#fff;padding:9px 16px}button:disabled{opacity:.55}.ghost{background:var(--soft);color:var(--accent)}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.error{color:var(--bad);font-size:.85rem;min-height:1.5em;margin-top:8px}.small{font-size:.8rem;color:var(--muted)}
+  .score-head{display:flex;align-items:center;gap:14px}.total{font-size:2.5rem;font-weight:800;color:var(--accent);line-height:1}.total small{font-size:1rem;color:var(--muted)}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:14px}@media(max-width:550px){.grid{grid-template-columns:1fr}}
+  .dimension{border:1px solid var(--line);border-radius:13px;padding:13px}.dimension .head{display:flex;justify-content:space-between;gap:8px;font-weight:700}.dimension .num{color:var(--accent)}.dimension p{font-size:.84rem;margin:7px 0 0;white-space:pre-wrap}.point{font-size:.8rem;border-top:1px dashed var(--line);padding-top:5px;margin-top:6px;color:var(--muted)}
+  .detail{padding:10px 0;border-bottom:1px solid var(--line);font-size:.88rem}.detail:last-child{border:0}.detail b{color:var(--accent)}.detail p{margin:4px 0;white-space:pre-wrap}.history-row{border-top:1px solid var(--line);padding:10px 0;font-size:.84rem}.history-row:first-child{border-top:0}.history-row .bar{height:7px;border-radius:5px;background:var(--soft);margin-top:6px}.history-row .bar i{display:block;height:100%;border-radius:5px;background:var(--accent)}
+  [hidden]{display:none!important}
+</style>
+<link rel="stylesheet" href="college.css">
+<link rel="stylesheet" href="ui-refresh.css">
+</head>
+<body class="page-quality"><div class="wrap">
+  <nav class="top"><a href="index.html">← 返回首页</a><a href="teach.html">AI 教学台</a><b>讲解质量评价</b></nav>
+  <div class="hero"><h1>讲解质量评价</h1><p>每道题先设评分依据，再看准确性、完整性、具体性和因果性。错因诊断另行判断，两者共同决定下一步追问。</p></div>
+  <div class="layout">
+    <div>
+      <section class="box">
+        <h2>① 题目评分依据</h2>
+        <label class="field">已保存的题目<select id="rubricSelect"><option value="">新建评分依据</option></select></label>
+        <label class="field">题目<textarea id="question" maxlength="1000" placeholder="学生需要回答什么？"></textarea></label>
+        <label class="field">知识点<input id="knowledge" maxlength="500" placeholder="例如：C语言基础 · 指针"></label>
+        <label class="field">标准答案<textarea id="standard" maxlength="2000" placeholder="教师确认的正确内容"></textarea></label>
+        <label class="field">准确性依据<textarea id="accuracy" maxlength="500" placeholder="本题哪些说法必须正确？"></textarea></label>
+        <label class="field">完整性要点（每行一条，1—8条）<textarea id="points" placeholder="指针变量是一种变量&#10;存储对象的地址&#10;通过解引用访问对象"></textarea></label>
+        <label class="field">具体性要求（选填）<textarea id="example" maxlength="500" placeholder="题目不要求举例时留空，不会因此扣分"></textarea></label>
+        <label class="field">因果性要求（选填）<textarea id="causal" maxlength="500" placeholder="题目不要求解释原因时留空，不会因此扣分"></textarea></label>
+        <div class="actions"><button id="saveRubric">保存为新评分依据</button><button class="ghost" id="sample">载入指针示例</button></div>
+        <p class="small">修改已保存的内容后，请再次保存；新评价只使用当前选中的已保存版本。</p>
+      </section>
+      <section class="box">
+        <h2>② 学生讲解</h2>
+        <label class="field">本次完整回答<textarea id="answer" maxlength="2000" placeholder="输入学生本次的完整讲解"></textarea></label>
+        <button id="assess">评价并生成追问</button>
+        <div class="error" id="error" role="alert"></div>
+      </section>
+    </div>
+    <div>
+      <section class="box" id="result" hidden>
+        <h2>本次评价</h2>
+        <div class="score-head"><div class="total"><span id="total">0</span><small>/8</small></div><div><b id="status"></b><div class="small">四维综合得分</div></div></div>
+        <div class="grid" id="dimensions"></div>
+      </section>
+      <section class="box" id="evidenceBox" hidden><h2>证据分析</h2><div id="evidence"></div></section>
+      <section class="box" id="feedbackBox" hidden><h2>改进建议</h2><p id="advice"></p><h3>下一步追问</h3><p id="followup"></p></section>
+      <section class="box"><h2>同知识点历史评分</h2><p class="hint" id="historyHint">选择一道已保存的题目查看该知识点的历次得分。</p><div id="history"></div></section>
+    </div>
+  </div>
+</div>
+<script src="quality.js"></script>
+</body></html>

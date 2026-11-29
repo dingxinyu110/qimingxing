@@ -1,0 +1,314 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>在线评测 · 小老师</title>
+<style>
+  :root{--bg:#f5f8fc;--panel:#fff;--text:#20314d;--muted:#7c8ba2;--line:#dfe8f2;
+        --accent:#2e69e9;--accent-soft:#eaf1ff;--green:#35a86c;--warm:#ef8d43;--red:#e2574c;
+        --radius:18px;--shadow:0 18px 55px rgba(33,56,92,.1);--font:16px}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font-size:var(--font);line-height:1.6;
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}
+  button{font:inherit;cursor:pointer}
+  .wrap{max-width:1180px;margin:0 auto;padding:18px 16px 48px}
+  .top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+  .back{color:var(--muted);text-decoration:none;font-size:.82rem}
+  .brand{font-weight:800}
+  .brand small{color:var(--muted);font-weight:500;font-size:.7rem;margin-left:6px}
+  .spacer{flex:1}
+  .modes,.tabs{display:flex;gap:3px;background:#fff;border:1px solid var(--line);border-radius:999px;padding:3px}
+  .modes button,.tabs button{border:0;background:transparent;color:var(--muted);padding:6px 14px;border-radius:999px;font-size:.8rem}
+  .modes button.on,.tabs button.on{background:var(--accent);color:#fff;font-weight:700}
+
+  .grid{display:grid;grid-template-columns:270px 1fr;gap:16px;align-items:start}
+  @media(max-width:900px){.grid{grid-template-columns:1fr}}
+  .card{background:var(--panel);border-radius:var(--radius);box-shadow:var(--shadow);padding:16px}
+  .list{display:flex;flex-direction:column;gap:6px}
+  .item{border:1px solid transparent;border-radius:12px;padding:10px 12px;cursor:pointer;font-size:.86rem}
+  .item:hover{background:var(--accent-soft)}
+  .item.on{background:var(--accent-soft);border-color:var(--accent)}
+  .item b{display:block}
+  .item span{color:var(--muted);font-size:.76rem}
+  .tag{display:inline-block;font-size:.68rem;background:#eef3f9;color:var(--muted);border-radius:5px;padding:1px 6px;margin-right:4px}
+
+  h2{margin:0 0 6px;font-size:1.1rem}
+  .meta{color:var(--muted);font-size:.78rem;margin-bottom:10px}
+  .sec{margin-top:12px}
+  .sec b{display:block;font-size:.86rem;margin-bottom:4px}
+  .sec p{margin:0;font-size:.86rem;color:#33445c;white-space:pre-wrap}
+  pre{background:#f3f7fc;border:1px solid var(--line);border-radius:10px;padding:10px 12px;
+      font-size:.8rem;overflow:auto;margin:6px 0 0;font-family:ui-monospace,Menlo,Consolas,monospace}
+
+  textarea{width:100%;min-height:260px;border:1px solid var(--line);border-radius:12px;padding:12px;
+    font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.85rem;line-height:1.6;resize:vertical;outline:none;background:#fff}
+  textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+
+  .row{display:flex;gap:9px;flex-wrap:wrap;align-items:center;margin-top:10px}
+  .btn{border:0;border-radius:12px;padding:9px 18px;background:var(--accent);color:#fff;font-weight:700;font-size:.86rem}
+  .btn.ghost{background:#fff;border:1px solid var(--line);color:var(--muted);font-weight:500}
+  .btn:disabled{opacity:.5;cursor:progress}
+
+  .verdict{display:inline-block;font-weight:800;border-radius:8px;padding:2px 10px;font-size:.9rem}
+  .v-AC{background:#e7f8ef;color:#1c6b45}
+  .v-WA{background:#fdecea;color:#a1362c}
+  .v-TLE{background:#fff4e5;color:#a2621f}
+  .v-RE{background:#f5f1ff;color:#4b3b8f}
+  .v-CE{background:#eef3f9;color:#4a5a70}
+
+  .case{display:flex;align-items:center;gap:8px;font-size:.82rem;padding:6px 0;border-bottom:1px dashed var(--line)}
+  .case:last-child{border:0}
+  .case .k{width:54px;font-weight:700}
+  .case .t{color:var(--muted);margin-left:auto;font-variant-numeric:tabular-nums}
+  .diff{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}
+  .diff div{background:#f8fbff;border:1px solid var(--line);border-radius:8px;padding:6px 8px;font-size:.78rem;white-space:pre-wrap}
+  .note{color:var(--muted);font-size:.78rem}
+  .bar{height:6px;background:#eef3f9;border-radius:4px;overflow:hidden;margin-top:4px}
+  .bar i{display:block;height:100%;background:var(--accent)}
+  .stat{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px dashed var(--line);font-size:.85rem}
+  .stat:last-child{border:0}
+  .hide{display:none!important}
+  .toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:#20314d;color:#fff;
+    padding:10px 18px;border-radius:10px;font-size:.84rem;opacity:0;transition:.2s;pointer-events:none;z-index:9}
+  .toast.show{opacity:1}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="top">
+    <a class="back" href="index.html">← 返回首页</a>
+    <div class="brand">在线评测<small>PTA 风格的 C 语言编程题</small></div>
+    <span class="spacer"></span>
+    <div class="tabs" id="tabs">
+      <button data-t="solve" class="on">做题</button>
+      <button data-t="monitor">监测</button>
+    </div>
+  </div>
+
+  <!-- 做题 -->
+  <div class="grid" id="solveView">
+    <aside class="card">
+      <div class="list" id="list"><div class="note">加载中…</div></div>
+    </aside>
+    <main class="card" id="main">
+      <div class="note">← 左边选一道题</div>
+    </main>
+  </div>
+
+  <!-- 监测 -->
+  <section class="card hide" id="monitorView">
+    <div class="row" style="margin:0 0 12px">
+      <b>评测机监测</b>
+      <span class="spacer"></span>
+      <button class="btn ghost" id="selfcheck">运行自检</button>
+      <button class="btn ghost" id="refresh">刷新</button>
+    </div>
+    <div id="monitorBody"><div class="note">加载中…</div></div>
+  </section>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+(function () {
+  "use strict";
+  var $ = function (s) { return document.querySelector(s); };
+  var S = { problems: [], current: null, draftKey: "xl_judge_draft_" };
+
+  function toast(t) { var e = $("#toast"); e.textContent = t; e.classList.add("show"); clearTimeout(toast._t); toast._t = setTimeout(function () { e.classList.remove("show"); }, 2200); }
+
+  function api(path, body) {
+    return fetch(path, body ? {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body)
+    } : undefined).then(function (r) {
+      return r.json().then(function (d) {
+        if (!r.ok) throw new Error(d.detail || "请求失败");
+        return d;
+      });
+    });
+  }
+
+  /* ---------- 题目列表 ---------- */
+  function loadProblems() {
+    api("api/judge/problems").then(function (d) {
+      S.problems = d.problems || [];
+      var box = $("#list");
+      box.innerHTML = "";
+      S.problems.forEach(function (p) {
+        var it = document.createElement("div");
+        it.className = "item";
+        it.innerHTML = "<b>" + p.title + "</b><span>" + p.difficulty + " · " + p.tests + " 个测试点" +
+          (p.attempts ? " · 通过率 " + Math.round(p.rate * 100) + "%" : "") + "</span>";
+        it.addEventListener("click", function () {
+          document.querySelectorAll(".item").forEach(function (x) { x.classList.remove("on"); });
+          it.classList.add("on");
+          openProblem(p.id);
+        });
+        box.appendChild(it);
+      });
+      if (S.problems.length) openProblem(S.problems[0].id);
+    }).catch(function (e) {
+      $("#list").innerHTML = '<div class="note">连不上评测机：' + e.message + "</div>";
+    });
+  }
+
+  /* ---------- 题目详情 ---------- */
+  function openProblem(id) {
+    api("api/judge/problem/" + id).then(function (p) {
+      S.current = p;
+      var draft = null;
+      try { draft = localStorage.getItem(S.draftKey + id); } catch (e) {}
+
+      $("#main").innerHTML =
+        "<h2>" + p.title + "</h2>" +
+        '<div class="meta">' + p.difficulty + " · " + p.tags.map(function (t) { return '<span class="tag">' + t + "</span>"; }).join("") +
+        " · " + p.test_count + " 个测试点</div>" +
+        '<div class="sec"><b>题目描述</b><p>' + p.desc + "</p></div>" +
+        '<div class="sec"><b>输入格式</b><p>' + p.input_desc + "</p></div>" +
+        '<div class="sec"><b>输出格式</b><p>' + p.output_desc + "</p></div>" +
+        '<div class="sec"><b>样例</b><pre>输入：\n' + p.samples[0]["in"] + "\n输出：\n" + p.samples[0]["out"] + "</pre></div>" +
+        '<div class="sec"><b>你的代码</b></div>' +
+        '<textarea id="code" spellcheck="false"></textarea>' +
+        '<div class="row"><button class="btn" id="submit">提交评测</button>' +
+        '<button class="btn ghost" id="clearCode">清空</button>' +
+        '<span class="spacer"></span><span class="note" id="hint"></span></div>' +
+        '<div id="result"></div>';
+
+      var ta = $("#code");
+      ta.value = draft || '#include <stdio.h>\n\nint main(void){\n    \n    return 0;\n}\n';
+      ta.addEventListener("input", function () {
+        try { localStorage.setItem(S.draftKey + id, ta.value); } catch (e) {}
+      });
+
+      $("#clearCode").addEventListener("click", function () { ta.value = ""; ta.focus(); });
+      $("#submit").addEventListener("click", function () { submit(p.id); });
+    }).catch(function (e) { toast(e.message); });
+  }
+
+  /* ---------- 提交 ---------- */
+  function submit(problemId) {
+    var code = $("#code").value;
+    if (!code.trim()) { toast("先写点代码"); return; }
+    var btn = $("#submit");
+    btn.disabled = true;
+    btn.textContent = "评测中…";
+    $("#hint").textContent = "编译 + 运行中";
+
+    api("api/judge/submit", { problem_id: problemId, code: code }).then(function (d) {
+      renderResult(d);
+    }).catch(function (e) {
+      $("#result").innerHTML = '<div class="note" style="margin-top:10px">提交失败：' + e.message + "</div>";
+    }).finally(function () {
+      btn.disabled = false;
+      btn.textContent = "提交评测";
+      $("#hint").textContent = "";
+    });
+  }
+
+  function renderResult(d) {
+    var box = $("#result");
+    var cls = "v-" + d.verdict;
+    var html = '<div class="row" style="margin-top:14px"><span class="verdict ' + cls + '">' + d.verdict + "</span>" +
+      '<span class="note">通过 ' + d.passed + " / " + d.total + " 个测试点 · " + d.total_ms + " ms</span></div>";
+
+    if (d.compile_log) {
+      html += '<pre style="margin-top:10px">' + escapeHtml(d.compile_log) + "</pre>";
+    }
+
+    (d.cases || []).forEach(function (c) {
+      html += '<div class="case"><span class="k">' + c.name + '</span><span class="verdict ' + "v-" + c.status + '">' + c.status +
+        '</span><span class="t">' + c.ms + " ms</span></div>";
+      if (c.status !== "AC") {
+        html += '<div class="diff"><div><b>期望</b>\n' + escapeHtml(c.expected || "(空)") +
+          "</div><div><b>实际</b>\n" + escapeHtml(c.actual || "(空)") + "</div></div>";
+        if (c.stderr) html += '<div class="note">stderr：' + escapeHtml(c.stderr) + "</div>";
+      }
+    });
+
+    box.innerHTML = html;
+  }
+
+  function escapeHtml(t) {
+    return String(t == null ? "" : t).replace(/[&<>"]/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c];
+    });
+  }
+
+  /* ---------- 监测 ---------- */
+  function loadStats() {
+    api("api/judge/stats").then(function (s) {
+      var box = $("#monitorBody");
+      var html = '<div class="stat"><span>提交总数</span><b>' + s.total + "</b></div>" +
+        '<div class="stat"><span>通过率</span><b>' + Math.round(s.ac_rate * 100) + "%</b></div>";
+
+      var vs = Object.keys(s.verdicts || {});
+      if (vs.length) {
+        html += '<div class="stat"><span>判题分布</span><b>' +
+          vs.map(function (k) { return k + " " + s.verdicts[k]; }).join(" · ") + "</b></div>";
+      }
+
+      if (s.problems.length) {
+        html += '<div class="sec"><b>各题通过率</b>';
+        s.problems.forEach(function (p) {
+          var name = (S.problems.filter(function (x) { return x.id === p.problem_id; })[0] || {}).title || p.problem_id;
+          html += '<div style="margin-top:8px"><div class="note">' + name + " · " + p.ac + "/" + p.total +
+            '</div><div class="bar"><i style="width:' + Math.round(p.rate * 100) + '%"></i></div></div>';
+        });
+        html += "</div>";
+      }
+
+      if (s.recent.length) {
+        html += '<div class="sec"><b>最近提交</b>';
+        s.recent.forEach(function (r) {
+          html += '<div class="case"><span class="k">' + r.verdict + '</span><span class="note">' + r.problem_id +
+            " · " + r.ms + "ms · " + r.code_len + " 字符</span><span class='t'>" +
+            new Date(r.ts * 1000).toLocaleTimeString("zh-CN", { hour: "2-digit", minute: "2-digit" }) + "</span></div>";
+        });
+        html += "</div>";
+      }
+
+      box.innerHTML = html || '<div class="note">还没有提交记录</div>';
+    }).catch(function (e) {
+      $("#monitorBody").innerHTML = '<div class="note">连不上评测机：' + e.message + "</div>";
+    });
+  }
+
+  $("#selfcheck").addEventListener("click", function () {
+    var btn = this;
+    btn.disabled = true;
+    btn.textContent = "自检中…";
+    api("api/judge/selfcheck", { use_cache: false }).then(function (d) {
+      var box = $("#monitorBody");
+      var html = '<div class="stat"><span>自检结果</span><b>' + escapeHtml(d.summary) + "</b></div>";
+      d.problems.forEach(function (p) {
+        html += '<div class="case"><span class="k">' + p.problem_id + '</span><span class="verdict ' +
+          (p.ok ? "v-AC" : "v-WA") + '">' + p.verdict + "</span><span class='t'>" + p.passed + "/" + p.total + "</span></div>";
+      });
+      box.innerHTML = html;
+      toast(d.ok ? "评测机自检通过" : "有题目的参考答案没通过");
+    }).catch(function (e) {
+      toast(e.message);
+    }).finally(function () {
+      btn.disabled = false;
+      btn.textContent = "运行自检";
+    });
+  });
+
+  $("#refresh").addEventListener("click", loadStats);
+
+  document.querySelectorAll("#tabs button").forEach(function (b) {
+    b.addEventListener("click", function () {
+      document.querySelectorAll("#tabs button").forEach(function (x) { x.classList.toggle("on", x === b); });
+      var solve = b.dataset.t === "solve";
+      $("#solveView").classList.toggle("hide", !solve);
+      $("#monitorView").classList.toggle("hide", solve);
+      if (!solve) loadStats();
+    });
+  });
+
+  loadProblems();
+})();
+</script>
+</body>
+</html>

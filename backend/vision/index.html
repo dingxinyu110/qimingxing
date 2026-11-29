@@ -1,0 +1,336 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#2f9d67">
+<title>物体识别 · 小老师</title>
+<style>
+  :root{--bg:#f5f8fc;--panel:#fff;--text:#20314d;--muted:#7c8ba2;--line:#dfe8f2;
+        --accent:#2e69e9;--accent-soft:#eaf1ff;--green:#35a86c;--warm:#ef8d43;
+        --radius:20px;--shadow:0 18px 55px rgba(33,56,92,.1);--font:16px}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font-size:var(--font);line-height:1.6;
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}
+  button{font:inherit;cursor:pointer}
+  .wrap{max-width:1080px;margin:0 auto;padding:18px 16px 48px}
+  .top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+  .back{color:var(--muted);text-decoration:none;font-size:.82rem}
+  .brand{font-weight:800}
+  .brand small{color:var(--muted);font-weight:500;font-size:.7rem;margin-left:6px}
+  .spacer{flex:1}
+  .modes{display:flex;gap:3px;background:#fff;border:1px solid var(--line);border-radius:999px;padding:3px}
+  .modes button{border:0;background:transparent;color:var(--muted);padding:6px 13px;border-radius:999px;font-size:.76rem}
+  .modes button.on{background:var(--accent);color:#fff;font-weight:700}
+
+  .stage{position:relative;background:#0d1626;border-radius:var(--radius);overflow:hidden;
+         aspect-ratio:4/3;box-shadow:var(--shadow);margin-bottom:14px}
+  @media(max-width:700px){.stage{aspect-ratio:3/4}}
+  .stage video,.stage img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+  .stage canvas.overlay{position:absolute;inset:0;width:100%;height:100%}
+  .hintbox{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    gap:10px;color:#9fb0c8;text-align:center;padding:24px;font-size:.9rem}
+  .hintbox .big{font-size:2.4rem}
+  .badge{position:absolute;left:12px;top:12px;background:rgba(13,22,38,.72);color:#cfe0f5;
+    font-size:.72rem;padding:4px 10px;border-radius:8px;backdrop-filter:blur(4px)}
+  .badge.ok{color:#8ff0c0}
+  .badge.bad{color:#ffb4a8}
+
+  .panel{background:var(--panel);border-radius:var(--radius);box-shadow:var(--shadow);padding:16px;
+         display:flex;flex-direction:column;gap:12px}
+  .row{display:flex;gap:9px;flex-wrap:wrap;align-items:center}
+  .btn{border:0;border-radius:12px;padding:9px 16px;background:var(--accent);color:#fff;font-weight:700;font-size:.86rem}
+  .btn.ghost{background:#fff;border:1px solid var(--line);color:var(--muted);font-weight:500}
+  .btn:disabled{opacity:.45;cursor:not-allowed}
+  .switch{display:flex;align-items:center;gap:7px;font-size:.82rem;color:var(--muted)}
+  .switch input{width:16px;height:16px;accent-color:var(--accent)}
+  input[type=range]{accent-color:var(--accent);width:130px}
+
+  .results{display:flex;flex-direction:column;gap:6px;max-height:180px;overflow:auto}
+  .item{display:flex;align-items:center;gap:8px;font-size:.84rem;border-bottom:1px dashed var(--line);padding:5px 0}
+  .item .dot{width:8px;height:8px;border-radius:50%;background:var(--accent)}
+  .item .name{font-weight:700;min-width:64px}
+  .item .score{color:var(--muted);font-size:.78rem}
+  .item .pos{margin-left:auto;color:var(--faint);font-size:.74rem}
+  .empty{color:var(--muted);font-size:.84rem;text-align:center;padding:14px 0}
+  .toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:#20314d;color:#fff;
+    padding:10px 18px;border-radius:10px;font-size:.84rem;opacity:0;transition:.2s;pointer-events:none;z-index:9}
+  .toast.show{opacity:1}
+  .note{color:var(--muted);font-size:.76rem;margin:0}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="top">
+    <a class="back" href="../index.html">← 返回首页</a>
+    <div class="brand">物体识别<small>YOLOv8 · 摄像头实时 / 只看移动物体</small></div>
+    <span class="spacer"></span>
+  </div>
+
+  <div class="stage" id="stage">
+    <video id="video" autoplay playsinline muted></video>
+    <img id="photo" alt="" hidden>
+    <canvas class="overlay" id="overlay"></canvas>
+    <div class="badge" id="badge">模型加载中…</div>
+    <div class="hintbox" id="hint">
+      <div class="big">📷</div>
+      <div>点下面的「打开摄像头」，或者上传一张照片</div>
+      <div class="note">所有识别都在你的设备上完成，画面不会上传</div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="row">
+      <button class="btn" id="camBtn">打开摄像头</button>
+      <button class="btn ghost" id="switchCam" hidden>切换前后摄像头</button>
+      <button class="btn ghost" id="fileBtn">上传图片</button>
+      <input type="file" id="file" accept="image/*" hidden>
+      <span class="spacer"></span>
+      <span class="note" id="fps"></span>
+    </div>
+
+    <div class="row">
+      <label class="switch"><input type="checkbox" id="onlyMotion"> 只看移动的物体</label>
+      <label class="switch"><input type="checkbox" id="showMotion"> 显示运动区域</label>
+      <label class="switch">置信度 <input type="range" id="conf" min="0.15" max="0.75" step="0.05" value="0.35"><span id="confVal">0.35</span></label>
+    </div>
+
+    <div class="results" id="results"><div class="empty">还没有识别结果</div></div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script src="vendor/ort.min.js"></script>
+<script src="detector.js?v=2"></script>
+<script src="motion.js"></script>
+<script>
+(function () {
+  "use strict";
+  var $ = function (s) { return document.querySelector(s); };
+
+  var S = {
+    detector: null, motion: null, running: false, stream: null,
+    facing: "environment", last: [], timer: null, modelReady: false
+  };
+
+  function toast(t) { var e = $("#toast"); e.textContent = t; e.classList.add("show"); clearTimeout(toast._t); toast._t = setTimeout(function () { e.classList.remove("show"); }, 2200); }
+  function badge(text, cls) { var b = $("#badge"); b.textContent = text; b.className = "badge" + (cls ? " " + cls : ""); }
+
+  /* ---------- 模型 ---------- */
+  function loadModel() {
+    S.detector = new YoloDetector({ conf: Number($("#conf").value) });
+    S.motion = new MotionDetector();
+    badge("模型加载中…");
+    S.detector.load("models/yolov8n.onnx").then(function () {
+      S.modelReady = true;
+      badge("模型就绪", "ok");
+      if (S.stream) startLoop();
+    }).catch(function (err) {
+      console.error(err);
+      badge("模型未就绪", "bad");
+      $("#hint").hidden = false;
+      $("#hint").innerHTML = "<div class='big'>⚠️</div><div>没能加载 yolov8n.onnx</div>" +
+        "<div class='note'>" + (err && err.message ? err.message : "模型文件无法加载") + "<br>把模型放到 vision/models/yolov8n.onnx（见 README）</div>";
+    });
+  }
+
+  /* ---------- 摄像头 ---------- */
+  function openCamera() {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      toast("这个浏览器不支持摄像头（需要 https 或 localhost）");
+      return;
+    }
+    navigator.mediaDevices.getUserMedia({
+      video: { facingMode: S.facing, width: { ideal: 1280 }, height: { ideal: 720 } },
+      audio: false
+    }).then(function (stream) {
+      S.stream = stream;
+      $("#video").srcObject = stream;
+      $("#video").hidden = false;
+      $("#photo").hidden = true;
+      $("#hint").hidden = true;
+      $("#camBtn").textContent = "关闭摄像头";
+      $("#switchCam").hidden = false;
+      startLoop();
+    }).catch(function (e) {
+      toast("摄像头打不开：" + (e.name || e.message));
+    });
+  }
+
+  function stopCamera() {
+    if (S.stream) S.stream.getTracks().forEach(function (t) { t.stop(); });
+    S.stream = null;
+    S.running = false;
+    clearInterval(S.timer);
+    $("#hint").hidden = false;
+    $("#camBtn").textContent = "打开摄像头";
+    $("#switchCam").hidden = true;
+    clearOverlay();
+  }
+
+  $("#camBtn").addEventListener("click", function () {
+    if (S.stream) stopCamera(); else openCamera();
+  });
+
+  $("#switchCam").addEventListener("click", function () {
+    S.facing = S.facing === "environment" ? "user" : "environment";
+    stopCamera();
+    openCamera();
+  });
+
+  /* ---------- 图片 ---------- */
+  $("#fileBtn").addEventListener("click", function () { $("#file").click(); });
+  $("#file").addEventListener("change", function () {
+    var f = this.files && this.files[0];
+    if (!f) return;
+    var url = URL.createObjectURL(f);
+    var img = $("#photo");
+    img.onload = function () {
+      stopCamera();
+      img.hidden = false;
+      $("#hint").hidden = true;
+      URL.revokeObjectURL(url);
+      sizeOverlay(img);
+      detectOnce(img);
+    };
+    img.src = url;
+    this.value = "";
+  });
+
+  /* ---------- 识别循环 ---------- */
+  function startLoop() {
+    if (S.running) return;
+    S.running = true;
+    S.timer = setInterval(tick, 320);
+  }
+
+  function tick() {
+    if (!S.running) return;
+    var v = $("#video");
+    if (!v.videoWidth) return;
+    sizeOverlay(v);
+
+    var frames = 0, t0 = performance.now();
+    var mres = $("#showMotion").checked || $("#onlyMotion").checked ? S.motion.update(v) : null;
+
+    detectOnce(v, mres).then(function () {
+      frames++;
+      var fps = Math.round(1000 / Math.max(1, performance.now() - t0));
+      $("#fps").textContent = "每 " + Math.round(1000 / 3.2) + "ms 一次 · 约 " + fps + " fps";
+    });
+  }
+
+  function detectOnce(source, motionRes) {
+    if (!S.detector || !S.modelReady) return Promise.resolve([]);
+    S.detector.conf = Number($("#conf").value);
+
+    var m = motionRes || (($("#showMotion").checked || $("#onlyMotion").checked) ? S.motion.update(source) : null);
+    var t0 = performance.now();
+
+    return S.detector.detect(source).then(function (res) {
+      var dets = res.detections;
+      var sw = source.videoWidth || source.naturalWidth;
+      var sh = source.videoHeight || source.naturalHeight;
+
+      if ($("#onlyMotion").checked && m && m.ready) {
+        dets = dets.filter(function (d) { return motionInBox(d.box, m.regions, sw, sh); });
+      }
+
+      S.last = dets;
+      drawBoxes(dets, source, m);
+      renderResults(dets, res.ms);
+      return dets;
+    }).catch(function (e) {
+      console.error(e);
+      badge("识别出错", "bad");
+      return [];
+    });
+  }
+
+  /* ---------- 绘制 ---------- */
+  function sizeOverlay(source) {
+    var c = $("#overlay");
+    var rect = $("#stage").getBoundingClientRect();
+    c.width = rect.width;
+    c.height = rect.height;
+  }
+
+  function clearOverlay() {
+    var c = $("#overlay");
+    c.getContext("2d").clearRect(0, 0, c.width, c.height);
+  }
+
+  function drawBoxes(dets, source, motionRes) {
+    var c = $("#overlay");
+    var ctx = c.getContext("2d");
+    ctx.clearRect(0, 0, c.width, c.height);
+
+    var sw = source.videoWidth || source.naturalWidth;
+    var sh = source.videoHeight || source.naturalHeight;
+    if (!sw || !sh) return;
+
+    // contain 模式：画面在容器里居中留黑边
+    var scale = Math.min(c.width / sw, c.height / sh);
+    var dw = sw * scale, dh = sh * scale;
+    var ox = (c.width - dw) / 2, oy = (c.height - dh) / 2;
+
+    if (motionRes && $("#showMotion").checked) {
+      ctx.strokeStyle = "rgba(53,168,108,.55)";
+      ctx.setLineDash([6, 4]);
+      ctx.lineWidth = 2;
+      motionRes.regions.forEach(function (r) {
+        ctx.strokeRect(ox + r.x * dw, oy + r.y * dh, r.w * dw, r.h * dh);
+      });
+      ctx.setLineDash([]);
+    }
+
+    dets.forEach(function (d) {
+      var x = ox + d.box[0] * scale, y = oy + d.box[1] * scale;
+      var w = d.box[2] * scale, h = d.box[3] * scale;
+
+      ctx.strokeStyle = "#35ff9c";
+      ctx.lineWidth = 2.5;
+      ctx.strokeRect(x, y, w, h);
+
+      var label = d.label + " " + Math.round(d.score * 100) + "%";
+      ctx.font = "600 13px -apple-system,PingFang SC,sans-serif";
+      var tw = ctx.measureText(label).width + 12;
+      ctx.fillStyle = "rgba(53,255,156,.92)";
+      ctx.fillRect(x, Math.max(0, y - 22), tw, 22);
+      ctx.fillStyle = "#08281a";
+      ctx.fillText(label, x + 6, Math.max(15, y - 7));
+    });
+  }
+
+  /* ---------- 结果列表 ---------- */
+  function renderResults(dets, ms) {
+    var box = $("#results");
+    if (!dets.length) {
+      box.innerHTML = '<div class="empty">' + (S.modelReady ? "画面里还没识别到东西" : "模型未就绪") + "</div>";
+      return;
+    }
+    box.innerHTML = dets.slice(0, 12).map(function (d) {
+      return '<div class="item"><span class="dot"></span><span class="name">' + d.label + "</span>" +
+        '<span class="score">' + Math.round(d.score * 100) + "%</span>" +
+        '<span class="pos">' + Math.round(d.box[0]) + "," + Math.round(d.box[1]) +
+        " · " + Math.round(d.box[2]) + "×" + Math.round(d.box[3]) + "</span></div>";
+    }).join("") + '<div class="note">推理 ' + ms + " ms · 共 " + dets.length + " 个目标</div>";
+  }
+
+  /* ---------- 参数 ---------- */
+  $("#conf").addEventListener("input", function () {
+    $("#confVal").textContent = Number(this.value).toFixed(2);
+    if (S.detector) S.detector.conf = Number(this.value);
+  });
+
+  window.addEventListener("resize", function () {
+    var v = $("#video");
+    if (!v.hidden) { sizeOverlay(v); drawBoxes(S.last, v, null); }
+  });
+
+  loadModel();
+})();
+</script>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a5446ec70ba9e353',t:'MTc5MzYzNjA3MQ=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a5446ec70ba9e353',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>

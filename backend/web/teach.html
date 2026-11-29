@@ -1,0 +1,1049 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#18364a">
+<title>AI 教学台 · 小老师</title>
+<style>
+  :root{
+    --bg:#f5f8fc; --panel:#fff; --text:#20314d; --muted:#7c8ba2; --line:#dfe8f2;
+    --accent:#2e69e9; --accent-soft:#eaf1ff; --green:#35a86c; --warm:#ef8d43;
+    --radius:20px; --shadow:0 18px 55px rgba(33,56,92,.1); --font:16px;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font-size:var(--font);line-height:1.6;
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}
+  button{font:inherit;cursor:pointer}
+  .wrap{max-width:1120px;margin:0 auto;padding:18px 16px 48px}
+
+  .top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:18px}
+  .back{color:var(--muted);text-decoration:none;font-size:.82rem}
+  .back:hover{color:var(--accent)}
+  .brand{font-weight:800;letter-spacing:.5px}
+  .brand small{color:var(--muted);font-weight:500;font-size:.7rem;margin-left:6px}
+  .spacer{flex:1}
+
+  /* 起始页 */
+  .hero{background:var(--panel);border-radius:var(--radius);box-shadow:var(--shadow);padding:26px;margin-bottom:18px}
+  .hero h1{margin:0 0 8px;font-size:1.45rem}
+  .hero p{margin:0;color:var(--muted);font-size:.9rem}
+  .group-title{margin:22px 0 10px;font-size:.8rem;color:var(--muted);letter-spacing:.12em;font-weight:800}
+  .course-collection{margin:14px 0;background:#fff;border:1px solid var(--line);border-radius:16px;padding:10px 14px}
+  .course-collection summary{cursor:pointer;font-weight:800;color:var(--text);padding:8px 2px}
+  .course-collection .topics{padding:8px 0 4px}
+  .topics{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+  .topic{border:1px solid var(--line);border-radius:16px;padding:16px;background:#fff;text-align:left;transition:.15s}
+  .topic:hover{border-color:var(--accent);transform:translateY(-2px)}
+  .topic .c{font-size:.72rem;color:var(--accent);font-weight:800;letter-spacing:.08em}
+  .topic h3{margin:6px 0;font-size:1rem}
+  .topic p{margin:0;color:var(--muted);font-size:.8rem}
+  .topic .m{margin-top:8px;font-size:.72rem;color:#a9b6c8}
+
+  /* 会话 */
+  .session{display:grid;grid-template-columns:240px minmax(0,1fr) 300px;gap:16px;align-items:start}
+  @media(max-width:1120px){.session{grid-template-columns:210px minmax(0,1fr)}.session>.panel{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}}
+  @media(max-width:720px){.session{grid-template-columns:1fr}.session>.panel{grid-column:auto;display:flex}}
+  .chat{background:var(--panel);border-radius:var(--radius);box-shadow:var(--shadow);display:flex;flex-direction:column;min-height:540px}
+  .chat-head{padding:14px 18px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .chat-head b{font-size:.98rem}
+  .course{font-size:.72rem;background:var(--accent-soft);color:var(--accent);padding:2px 9px;border-radius:7px;font-weight:700}
+  .bars{margin-left:auto;display:flex;gap:4px}
+  .bars i{width:20px;height:4px;border-radius:2px;background:#e4ecf5;display:block}
+  .bars i.on{background:var(--accent)}
+
+  .msgs{padding:18px;display:flex;flex-direction:column;gap:13px;flex:1;max-height:520px;overflow:auto}
+  .msg{display:flex;gap:9px}
+  .msg .av{width:30px;height:30px;flex:0 0 30px;border-radius:10px;display:flex;align-items:center;justify-content:center;
+    color:#fff;font-size:.78rem;font-weight:800;background:var(--accent)}
+  .msg.me{flex-direction:row-reverse}
+  .msg.me .av{background:#a9b6c8}
+  .msg .b{background:#f3f7fc;border-radius:14px;padding:11px 14px;font-size:.88rem;white-space:pre-wrap}
+  .msg.me .b{background:var(--accent-soft)}
+
+  .composer{border-top:1px solid var(--line);padding:14px 18px}
+  textarea{width:100%;border:1px solid var(--line);border-radius:14px;padding:12px;font:inherit;font-size:.9rem;
+    min-height:92px;resize:vertical;outline:none;background:#fff;color:var(--text)}
+  textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+  .acts{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
+  .btn{border:0;border-radius:12px;padding:10px 18px;background:var(--accent);color:#fff;font-weight:700;font-size:.86rem}
+  .btn:disabled{opacity:.5;cursor:progress}
+  .btn.ghost{background:#fff;border:1px solid var(--line);color:var(--muted);font-weight:500}
+
+  .panel{display:flex;flex-direction:column;gap:14px}
+  .box{background:var(--panel);border-radius:var(--radius);box-shadow:var(--shadow);padding:16px}
+  .box h4{margin:0 0 10px;font-size:.8rem;color:var(--muted);letter-spacing:.05em;display:flex;align-items:center;gap:6px}
+  canvas{width:100%;display:block}
+
+  .step{display:flex;gap:9px;padding:8px 0;border-bottom:1px dashed var(--line);cursor:pointer}
+  .step:last-child{border:0}
+  .step .n{width:20px;height:20px;flex:0 0 20px;border-radius:50%;color:#fff;font-size:.66rem;
+    display:flex;align-items:center;justify-content:center;margin-top:2px}
+  .step.ok .n{background:var(--green)}
+  .step.weak .n{background:var(--warm)}
+  .step.wrong .n{background:#e2574c}
+  .step.missing .n{background:#c6d2e0}
+  .step .t{font-size:.82rem;min-width:0;word-break:break-word}
+  .step .note{font-size:.73rem;color:var(--muted);margin-top:2px}
+
+  .gap{background:#fff7ed;border:1px solid #fde0c4;color:#9a5b23;border-radius:10px;padding:8px 11px;
+    font-size:.78rem;margin-bottom:8px;display:flex;gap:7px}
+  .gap b{flex:0 0 auto}
+  .ce{background:#f5f1ff;border:1px solid #ded3fb;border-radius:12px;padding:12px;font-size:.82rem;color:#4b3b8f}
+  .ce p{margin:6px 0 0}
+
+  .diff{background:#f3f7fc;border-radius:10px;padding:11px;font-size:.84rem;line-height:1.9}
+  .diff .add{background:#d9f4e5;color:#1c6b45;border-radius:3px}
+  .diff .del{background:#fde2df;color:#a1362c;text-decoration:line-through;border-radius:3px}
+
+  .task{border:1px solid var(--line);border-radius:12px;padding:11px;margin-bottom:9px}
+  .task .q{font-size:.85rem;margin-bottom:8px}
+  .opt{border:1px solid var(--line);background:#fff;border-radius:9px;padding:6px 12px;font-size:.8rem;margin:0 6px 6px 0}
+  .opt.on{border-color:var(--accent);background:var(--accent-soft);color:var(--accent);font-weight:700}
+
+  .pill{font-size:.72rem;border-radius:999px;padding:3px 10px;margin-left:auto}
+  .pill.ok{background:#e7f8ef;color:#1c6b45}
+  .pill.warn{background:#fff4e5;color:#a2621f}
+  .pill.bad{background:#fdecea;color:#a1362c}
+
+  .link-card{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:8px;font-size:.8rem}
+  .link-card b{display:block}
+  .link-card span{color:var(--muted);font-size:.92em}
+
+  .lesson{display:flex;flex-direction:column;gap:10px;max-height:56vh;overflow:auto;padding-right:4px}
+  .lesson-intro{color:var(--muted);font-size:.86rem}
+  .lesson-diagram{background:#f8fbff;border:1px solid var(--line);border-radius:12px;padding:8px}
+  .lesson-diagram svg{width:100%;height:auto;display:block}
+  .lesson-point b{font-size:.9rem;display:block;margin-bottom:2px}
+  .lesson-point p{margin:0;font-size:.85rem;color:#33445c}
+  .codeblock{background:#f3f7fc;border:1px solid var(--line);border-radius:10px;padding:9px 11px;
+    font-size:.78rem;white-space:pre-wrap;margin:6px 0 0;font-family:ui-monospace,Menlo,Consolas,monospace;color:#1c2b45}
+  .lesson-example{background:#f7faff;border:1px solid var(--line);border-radius:12px;padding:11px;font-size:.85rem}
+  .lesson-example b{display:block;margin-bottom:4px;color:var(--accent)}
+  .lesson-example p{margin:4px 0 0}
+  .lesson-example .muted{color:var(--muted);font-size:.82rem}
+  .lesson-pitfall{background:#fff7ed;border:1px solid #fde0c4;border-radius:12px;padding:11px;font-size:.83rem;color:#96521f}
+  .lesson-pitfall b{display:block;margin-bottom:4px}
+  .lesson-check{border-top:1px dashed var(--line);padding-top:10px}
+  .lesson-check > b{display:block;margin-bottom:6px;font-size:.86rem}
+  .check-item{margin-bottom:10px}
+  .check-item .q{font-size:.86rem;margin-bottom:6px}
+
+  .toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:#20314d;color:#fff;
+    padding:10px 18px;border-radius:10px;font-size:.84rem;opacity:0;transition:.2s;pointer-events:none;z-index:9}
+  .toast.show{opacity:1}
+  .hide{display:none!important}
+  .feedback-verdict{margin:0 0 10px;font-size:.85rem;font-weight:700;color:var(--accent)}
+  .feedback-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .feedback-item{border:1px solid var(--line);border-radius:12px;padding:9px;font-size:.78rem}
+  .feedback-item b{display:block;color:var(--accent)}
+  .feedback-item span{color:var(--muted)}
+  .feedback-tip{margin:12px 0 0;font-size:.8rem;white-space:pre-wrap}
+  .feedback-cause{border-top:1px solid var(--line);margin-top:12px;padding-top:10px;font-size:.8rem}
+  .feedback-cause b{color:var(--accent)}
+  .feedback-cause p{margin:4px 0 0;white-space:pre-wrap}
+  .feedback-ai{margin-top:12px}
+  .feedback-ai-result{border-top:1px solid var(--line);margin-top:12px;padding-top:10px;font-size:.8rem}
+  .feedback-ai-result p{margin:5px 0;white-space:pre-wrap}
+  .course-sidebar{display:flex;flex-direction:column;gap:14px}
+  .outline-group{margin:12px 0}.outline-group b{display:block;font-size:.72rem;color:var(--muted);margin-bottom:5px}
+  .outline-group summary{cursor:pointer;font-size:.8rem;font-weight:700;color:var(--accent);padding:5px 0}
+  .outline-item{display:block;width:100%;padding:9px 10px;text-align:left;border:0;border-radius:9px;background:transparent;color:var(--text);font-size:.8rem}
+  .outline-item.active{background:var(--accent-soft);color:var(--accent);font-weight:700}
+  .practice-levels,.practice-choices{display:flex;flex-wrap:wrap;gap:6px;margin:9px 0}
+  .practice-levels button,.practice-choices button,.practice-check{border:1px solid var(--line);background:#fff;border-radius:9px;padding:5px 9px;font-size:.78rem;color:var(--text)}
+  .practice-levels button.selected,.practice-choices button.selected{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
+  .practice-question{padding:10px 0;border-top:1px solid var(--line);font-size:.8rem}
+  .practice-question b{display:block}.practice-question input,.practice-question textarea{width:100%;border:1px solid var(--line);border-radius:9px;padding:7px;font:inherit;margin:8px 0}
+  .practice-answer{margin-top:8px;white-space:pre-wrap;color:var(--muted)}.practice-answer p{margin:4px 0}.practice-answer pre{white-space:pre-wrap;overflow-wrap:anywhere}
+  .step-detail{margin-top:12px;padding:11px;border-radius:10px;background:#f0f6f7;font-size:.78rem;line-height:1.7}
+  .step-detail b{display:block;margin-bottom:4px}
+  .step-detail p{margin:0}
+  .metrics{display:grid;grid-template-columns:repeat(2,1fr);gap:7px;margin-top:12px}
+  .metrics div{padding:9px;background:#f5f8fa;border-radius:9px}.metrics strong{display:block;font-size:1.1rem}.metrics small{color:var(--muted);font-size:.69rem}
+  .rubric-note{color:var(--muted);font-size:.72rem;margin:8px 0 0}
+  .evidence-row{font-size:.8rem;padding:9px 0;border-bottom:1px solid var(--line)}.evidence-row:last-child{border:0}
+  .evidence-row b{display:block;color:var(--accent)}.evidence-row p{margin:4px 0 0;white-space:pre-wrap}
+</style>
+<link rel="stylesheet" href="teach-college.css">
+<link rel="stylesheet" href="ui-refresh.css">
+</head>
+<body class="page-teach">
+<div id="offlineNotice" style="display:none;background:#fff4db;color:#7a5311;border-bottom:1px solid #f0d28a;padding:8px 16px;text-align:center;font-size:.82rem">离线模式：本地课程、规则评分和学习记录可用；AI 追问、深度诊断和云端翻译暂不可用。</div>
+<div class="wrap">
+
+  <div class="top">
+    <a class="back" href="index.html">← 返回首页</a>
+    <div class="brand">启明星 <small>大学课程 · 讲解工作台</small></div>
+    <span class="spacer"></span>
+  </div>
+
+  <!-- 选知识点 -->
+  <section id="picker">
+    <div class="hero">
+      <span class="course-kicker">你来讲，AI 来追问</span>
+      <h1>选一个知识点，讲给小老师听。</h1>
+      <p>先用自己的话讲。小老师会追问你没说清的地方，再一起核对教材依据。</p>
+    </div>
+    <div id="topicGroups"></div>
+  </section>
+
+  <!-- 会话 -->
+  <section class="session hide" id="session">
+    <aside class="course-sidebar" id="courseSidebar">
+      <details class="box" id="courseNav" open><summary>课程目录</summary><div id="outline"></div></details>
+      <details class="box" id="practiceBox"><summary>本章分级习题 <span id="practiceCount"></span></summary><div id="practice"></div></details>
+      <details class="box hide" id="lessonBox" open><summary>本章学习卡 · 点击收起</summary><div id="lessonBody"></div></details>
+      <div class="box"><h4>动态逻辑链</h4><p class="rubric-note">作答后标出推理路径；点击节点查看依据。</p><div id="steps"></div><div id="stepDetail" class="step-detail hide"></div></div>
+    </aside>
+    <div class="chat">
+      <div class="chat-head">
+        <span class="course" id="course">课程</span>
+        <b id="title">知识点</b>
+        <button class="change-topic" id="changeTopic" type="button">更换知识点</button>
+        <div class="bars" id="bars"><i class="on"></i><i></i><i></i><i></i><i></i><i></i></div>
+      </div>
+      <div class="session-links"><a href="#courseSidebar">目录与逻辑链</a><a href="#feedbackPanel">本次评价</a></div>
+      <div class="msgs" id="msgs"></div>
+      <div class="composer" id="composer"></div>
+    </div>
+
+    <aside class="panel" id="feedbackPanel">
+      <div class="box">
+        <h4>章节量化画像 <span class="pill" id="risk"></span></h4>
+        <canvas id="radar" width="320" height="250"></canvas>
+        <p class="rubric-note">准确性 · 完整性 · 具体性 · 因果性（每项 0—2 分）</p>
+        <div class="metrics" id="metrics"></div>
+      </div>
+      <div class="box hide" id="feedbackBox"><h4>本次讲解反馈</h4><div id="feedback"></div></div>
+      <div class="box hide" id="evidenceBox"><h4>异议后的依据与纠正</h4><div id="evidence"></div></div>
+      <div class="box hide" id="transferBox"><h4>三关检验解析</h4><div id="transferResult"></div></div>
+      <div class="box hide" id="gapBox"><h4>知识漏洞</h4><div id="gaps"></div></div>
+      <div class="box hide" id="ceBox"><h4>AI 的反例</h4><div class="ce" id="ce"></div></div>
+      <div class="box hide" id="diffBox"><h4>两版对比</h4><div class="diff" id="diff"></div></div>
+      <div class="box hide" id="casBox"><h4>漏洞连锁</h4><div id="cas"></div></div>
+    </aside>
+  </section>
+</div>
+<div class="toast" id="toast"></div>
+
+<script src="math-course.js"></script>
+<script src="engine.js"></script>
+<script src="c-course.js"></script>
+<script src="practice.js"></script>
+<script src="progress-sync.js"></script>
+<script>
+  (function(){
+    var n=document.getElementById("offlineNotice");
+    async function sync(){
+      if (!n) return;
+      if (!navigator.onLine) { n.style.display="block"; return; }
+      try {
+        var r=await fetch("/api/gateway/health",{cache:"no-store",signal:AbortSignal.timeout(3000)});
+        n.style.display=r.ok ? "none" : "block";
+      } catch (e) { n.style.display="block"; }
+    }
+    window.addEventListener("online",sync); window.addEventListener("offline",sync); sync();
+  })();
+(function () {
+  "use strict";
+  var E = window.TeachEngine;
+  var P = window.PracticeBank;
+  var $ = function (s) { return document.querySelector(s); };
+  var BAR = { learn: 0, explain: 1, rebuttal: 2, revise: 2, transfer: 3, cascade: 4, done: 5 };
+  var DIMS = [["accuracy", "准确"], ["completeness", "完整"], ["specificity", "具体"], ["causality", "因果"]];
+
+  var S = { session: null, stage: "explain", transferTask: null, answers: {}, scores: null, timer: 0 };
+
+  function toast(t) {
+    var el = $("#toast"); el.textContent = t; el.classList.add("show");
+    clearTimeout(toast._t); toast._t = setTimeout(function () { el.classList.remove("show"); }, 2200);
+  }
+  function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; }
+
+  /* ---------- 选知识点 ---------- */
+  function renderTopics() {
+    var box = $("#topicGroups");
+    box.innerHTML = "";
+    var all = E.topics();
+    ["C 语言", "高等数学"].forEach(function (course) {
+      var list = all.filter(function (topic) { return topic.course === course; });
+      if (!list.length) return;
+      var collection = el("details", "course-collection");
+      collection.open = true;
+      collection.appendChild(el("summary", null, course + " · " + list.length + " 章 · " + P.byCourse(course).length + " 道分级习题"));
+      var grid = el("div", "topics");
+      list.forEach(function (t, index) {
+        if (course === "高等数学" && (index === 0 || index === 7)) {
+          grid.appendChild(el("div", "volume-title", index === 0 ? "上册 · 第一至七章" : "下册 · 第八至十二章"));
+        }
+        var b = el("button", "topic");
+        b.appendChild(el("div", "c", t.course + " · " + t.grade));
+        b.appendChild(el("h3", null, t.title));
+        b.appendChild(el("p", null, t.summary));
+        b.appendChild(el("div", "m", t.keypointCount + " 个关键知识点 · " + P.byTopic(t.id).length + " 道习题 · 点击开始"));
+        b.addEventListener("click", function () { start(t.id); });
+        grid.appendChild(b);
+      });
+      collection.appendChild(grid);
+      box.appendChild(collection);
+    });
+  }
+
+  function renderOutline() {
+    var box = $("#outline"); box.replaceChildren();
+    var all = E.topics();
+    ["C 语言", "高等数学"].forEach(function (course) {
+      var group = el("details", "outline-group");
+      group.open = course === S.session.topic.course;
+      group.appendChild(el("summary", null, course));
+      all.filter(function (topic) { return topic.course === course; }).forEach(function (topic, index) {
+        if (course === "高等数学" && (index === 0 || index === 7)) {
+          group.appendChild(el("div", "outline-volume", index === 0 ? "上册 · 第一至七章" : "下册 · 第八至十二章"));
+        }
+        var button = el("button", "outline-item" + (topic.id === S.session.topic.id ? " active" : ""), topic.title);
+        button.addEventListener("click", function () { start(topic.id); });
+        group.appendChild(button);
+      });
+      box.appendChild(group);
+    });
+  }
+
+  function renderPractice() {
+    var all = P.byTopic(S.session.topic.id), box = $("#practice");
+    box.replaceChildren();
+    $("#practiceCount").textContent = "· " + all.length + " 题";
+    var tabs = el("div", "practice-levels");
+    [[1, "入门"], [2, "进阶"], [3, "挑战"]].forEach(function (pair) {
+      var count = all.filter(function (item) { return P.level(item) === pair[0]; }).length;
+      var button = el("button", S.practiceLevel === pair[0] ? "selected" : "", pair[1] + " " + count);
+      button.type = "button"; button.disabled = !count;
+      button.addEventListener("click", function () { S.practiceLevel = pair[0]; renderPractice(); });
+      tabs.appendChild(button);
+    });
+    box.appendChild(tabs);
+    all.filter(function (item) { return P.level(item) === S.practiceLevel; }).forEach(function (item, index) {
+      var card = el("div", "practice-question");
+      card.appendChild(el("b", null, (index + 1) + ". " + item.stem));
+      var answer = "", entry;
+      if (item.type === "choice" || item.type === "judge") {
+        var choices = el("div", "practice-choices");
+        (item.type === "judge" ? ["对", "错"] : item.options).forEach(function (option, i) {
+          var value = item.type === "judge" ? option : String.fromCharCode(65 + i);
+          var button = el("button", null, item.type === "judge" ? option : value + ". " + option);
+          button.type = "button";
+          button.addEventListener("click", function () {
+            answer = value;
+            choices.querySelectorAll("button").forEach(function (b) { b.classList.remove("selected"); });
+            button.classList.add("selected");
+          });
+          choices.appendChild(button);
+        });
+        card.appendChild(choices);
+      } else {
+        entry = el(item.type === "program" ? "textarea" : "input");
+        entry.placeholder = item.type === "program" ? "先写程序，再对照参考写法" : "输入你的答案";
+        if (item.type !== "program") entry.type = "text";
+        card.appendChild(entry);
+      }
+      var result = el("div", "practice-answer");
+      var submit = el("button", "practice-check", "检查答案"); submit.type = "button";
+      submit.addEventListener("click", function () {
+        var given = entry ? entry.value.trim() : answer;
+        if (!given) { result.textContent = "先作答，再检查。"; return; }
+        var correct = P.check(item, given);
+        result.replaceChildren(el("b", null, correct === null ? "参考写法" : correct ? "回答正确" : "请对照参考答案"));
+        result.appendChild(el("p", null, item.why || "请结合本章知识点核对。"));
+        var expected = item.type === "choice" ? item.answer + ". " + item.options[item.answer.charCodeAt(0) - 65] : item.answer;
+        if (correct !== true) result.appendChild(el("pre", null, item.reference || expected));
+        try {
+          var records = JSON.parse(localStorage.getItem("xl_practice_progress") || "{}");
+          records[item.id] = { attempts: ((records[item.id] || {}).attempts || 0) + 1, correct: correct === true || (records[item.id] || {}).correct || false };
+          localStorage.setItem("xl_practice_progress", JSON.stringify(records));
+        } catch (e) {}
+      });
+      card.appendChild(submit); card.appendChild(result); box.appendChild(card);
+    });
+  }
+
+  /* ---------- 会话 ---------- */
+  function start(topicId) {
+    S.session = E.createSession(topicId, "advanced");
+    S.session.startExplaining();
+    S.practiceLevel = 1;
+    S.stage = "explain";
+    S.answers = {};
+    S.feedbackAttempts = 0;
+    S.startedAt = Date.now(); S.lastSavedAt = S.startedAt; S.lastSavedStalls = 0;
+    S.scores = null;
+    $("#picker").classList.add("hide");
+    $("#session").classList.remove("hide");
+    $("#course").textContent = S.session.topic.course;
+    $("#title").textContent = S.session.topic.title;
+    $("#msgs").innerHTML = "";
+    S.lastExplanation = null;
+    ["feedbackBox", "evidenceBox", "transferBox", "gapBox", "ceBox", "diffBox", "casBox"].forEach(function (id) { $("#" + id).classList.add("hide"); });
+    $("#lessonBox").classList.add("hide"); $("#lessonBody").replaceChildren();
+    $("#steps").innerHTML = "";
+    $("#stepDetail").classList.add("hide");
+    renderOutline(); renderPractice(); renderMetrics(); paintRadar([0, 0, 0, 0]);
+    $("#courseNav").open = !window.matchMedia("(max-width: 720px)").matches;
+    var open = S.session.opening();
+    push("ai", open.message);
+    S.lessonAnswers = [];
+    renderStage(S.session.stage);
+    renderComposer();
+    $("#session").scrollIntoView({ block: "start" });
+  }
+
+  function learningMetrics() {
+    var events = S.session ? S.session.events : [];
+    return {
+      attempts: S.session ? S.session.versions.length : 0,
+      stalls: events.filter(function (event) { return event.kind === "stall"; }).length,
+      hesitationMs: events.filter(function (event) { return event.kind === "hesitation"; })
+        .reduce(function (sum, event) { return sum + Math.max(0, event.value || 0); }, 0),
+      elapsedMs: S.startedAt ? Date.now() - S.startedAt : 0
+    };
+  }
+
+  function renderMetrics() {
+    var metrics = learningMetrics(), box = $("#metrics"); box.replaceChildren();
+    [["讲解次数", metrics.attempts], ["卡壳次数", metrics.stalls],
+      ["开始作答前", Math.round(metrics.hesitationMs / 1000) + " 秒"],
+      ["本章用时", Math.max(1, Math.round(metrics.elapsedMs / 60000)) + " 分钟"]].forEach(function (item) {
+      var cell = el("div"); cell.appendChild(el("strong", null, item[1]));
+      cell.appendChild(el("small", null, item[0])); box.appendChild(cell);
+    });
+  }
+
+  function saveProgress(total) {
+    var topic = S.session.topic, metrics = learningMetrics(), records = {};
+    records = window.XLProgress.read();
+    var previous = records[topic.id] || { attempts: 0, stalls: 0, hesitationMs: 0, elapsedMs: 0 };
+    records[topic.id] = {
+      title: topic.title, course: topic.course, attempts: previous.attempts + 1,
+      stalls: previous.stalls + metrics.stalls - S.lastSavedStalls,
+      hesitationMs: previous.hesitationMs + metrics.hesitationMs - (S.lastSavedHesitation || 0),
+      elapsedMs: previous.elapsedMs + Date.now() - S.lastSavedAt,
+      total: total, dimensions: S.scores, scoreSource: "local", updatedAt: Date.now()
+    };
+    S.lastSavedAt = Date.now(); S.lastSavedStalls = metrics.stalls; S.lastSavedHesitation = metrics.hesitationMs;
+    window.XLProgress.save(topic.id, records[topic.id]);
+  }
+
+  function push(who, text) {
+    var row = el("div", "msg" + (who === "me" ? " me" : ""));
+    row.appendChild(el("div", "av", who === "me" ? "我" : "AI"));
+    row.appendChild(el("div", "b", text));
+    $("#msgs").appendChild(row);
+    $("#msgs").scrollTop = $("#msgs").scrollHeight;
+    return row;
+  }
+
+  function renderStage(stage) {
+    S.stage = stage;
+    $("#session").classList.toggle("is-learning", stage === "learn");
+    var idx = BAR[stage] || 0;
+    document.querySelectorAll("#bars i").forEach(function (n, i) { n.classList.toggle("on", i <= idx); });
+  }
+
+  function apply(result) {
+    var replyRow = result.message ? push("ai", result.message) : null;
+    renderStage(result.stage);
+    var a = result.artifacts || {};
+    if (a.analysis) renderAnalysis(a.analysis);
+    if (a.lessonResult && !a.lessonResult.results.every(function (x) { return x.ok; })) {
+      a.lessonResult.results.forEach(function (x, i) {
+        if (!x.ok) toast("第 " + (i + 1) + " 题：" + (x.why || "再想想"));
+      });
+    }
+    if (a.rebuttal) renderRebuttalEvidence(a.rebuttal);
+    if (a.diff) renderDiff(a.diff);
+    if (a.transfer && a.transfer.retell) S.transferTask = a.transfer;
+    if (a.transfer && a.transfer.results) renderTransferResult(a.transfer);
+    if (a.cascade) renderCascade(a.cascade);
+    if (a.report) renderReport(a.report);
+    S.answers = {};
+    renderComposer();
+    return replyRow;
+  }
+
+  async function requestAITeachTurn(answer, suggested, row, topicId, suffix) {
+    if (!row) return;
+    var userId = "teaching-demo";
+    try {
+      userId = localStorage.getItem("xl_ai_user") || (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()));
+      localStorage.setItem("xl_ai_user", userId);
+    } catch (e) {}
+    var controller = new AbortController();
+    var timer = setTimeout(function () { controller.abort(); }, 30000);
+    try {
+      var response = await fetch("/agent/api/teach-turn", {
+        method: "POST", headers: { "Content-Type": "application/json" }, signal: controller.signal,
+        body: JSON.stringify({ user_id: userId, topic_id: topicId, student_explanation: answer,
+          suggested_question: suggested, recent_explanations: S.session.versions.slice(-3).map(function (v) { return v.text; }) })
+      });
+      var data = await response.json().catch(function () { return {}; });
+      if (!response.ok || !data.reply) throw new Error(response.status === 401 ? "请先返回首页登录" : data.error || "AI 暂不可用");
+      if (!row.isConnected || !S.session || S.session.topic.id !== topicId) return;
+      row.querySelector(".b").textContent = data.reply + (suffix || "");
+    } catch (e) {
+      if (row.isConnected && S.session && S.session.topic.id === topicId) toast(e.message + "，已显示本地追问");
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  function safe(fn) {
+    try { return fn(); } catch (e) { toast(e.message); return null; }
+  }
+
+  /* ---------- 输入区 ---------- */
+  function renderComposer() {
+    var box = $("#composer");
+    box.innerHTML = "";
+    S.timer = Date.now();
+
+    if (S.stage === "learn") { renderLesson(box); return; }
+
+    if (S.stage === "explain" || S.stage === "revise") {
+      var ta = el("textarea");
+      ta.maxLength = 2000;
+      ta.placeholder = S.stage === "revise" ? "改一版：补上刚才缺少的依据与例子……" : "用自己的话讲清概念、原因，并结合一个例子说明……";
+      ta.addEventListener("input", function () { S.session.hesitation(Date.now() - S.timer); }, { once: true });
+      var acts = el("div", "acts");
+      var btn = el("button", "btn", S.stage === "revise" ? "提交这一版" : "讲完了，交给 AI");
+      btn.addEventListener("click", function () {
+        var r = safe(function () { return S.session.explain(ta.value); });
+        if (!r) return;
+        S.lastExplanation = { topic: S.session.topic, answer: ta.value.trim() };
+        push("me", ta.value.trim());
+        var row = apply(r);
+        if (r.stage === "rebuttal") requestAITeachTurn(ta.value.trim(), r.artifacts.rebuttal_prompt, row,
+          S.session.topic.id, "\n\n你可以用教材定义或一个反例来回应我。");
+      });
+      var stall = el("button", "btn ghost", "我卡住了");
+      stall.addEventListener("click", function () {
+        S.session.stall();
+        renderMetrics();
+        push("ai", "卡住很正常。先说说卡在哪：是不知道从哪开始，还是不确定某个条件？");
+      });
+      acts.appendChild(btn); acts.appendChild(stall);
+      box.appendChild(ta); box.appendChild(acts);
+      ta.focus();
+      return;
+    }
+
+    if (S.stage === "rebuttal") {
+      var ta2 = el("textarea");
+      ta2.placeholder = "回应 AI 的质疑：引用教材、举反例，或者直接说它错了……";
+      var a2 = el("div", "acts");
+      var b2 = el("button", "btn", "回应它");
+      b2.addEventListener("click", function () {
+        var r = safe(function () { return S.session.rebuttal(ta2.value); });
+        if (!r) return;
+        push("me", ta2.value.trim());
+        var row = apply(r);
+        requestAITeachTurn(ta2.value.trim(), "请根据刚才的回应，追问如何把依据讲得更清楚。", row,
+          S.session.topic.id, "\n\n请补上依据，完整地重新讲一版。");
+      });
+      var keep = el("button", "btn ghost", "我坚持原来的说法");
+      keep.addEventListener("click", function () {
+        ta2.value = "我还是坚持原来的说法，因为教材定义里写清了前提条件。"; ta2.focus();
+      });
+      a2.appendChild(b2); a2.appendChild(keep);
+      box.appendChild(ta2); box.appendChild(a2);
+      ta2.focus();
+      return;
+    }
+
+    if (S.stage === "transfer") { renderTransfer(box); return; }
+
+    if (S.stage === "cascade") {
+      box.appendChild(el("div", "q", "记下上面这些题，它们都是从你刚才的错误里长出来的。"));
+      var b3 = el("button", "btn", "看完了，出报告");
+      b3.addEventListener("click", function () { apply(S.session.done()); });
+      box.appendChild(b3);
+      return;
+    }
+
+    var again = el("button", "btn ghost", "再选一个知识点");
+    again.addEventListener("click", function () {
+      $("#session").classList.add("hide");
+      $("#picker").classList.remove("hide");
+    });
+    box.appendChild(again);
+  }
+
+  function renderLesson(box) {
+    var L = S.session.topic.lesson;
+    if (!L) { if (box) box.appendChild(el("div", "q", "这一章还没有学习卡")); return; }
+    S.lessonAnswers = S.lessonAnswers || [];
+
+    var wrap = el("div", "lesson");
+    wrap.appendChild(el("div", "lesson-intro", L.intro));
+    if (L.sections && L.sections.length) {
+      var sections = el("details", "lesson-sections");
+      sections.appendChild(el("summary", null, "本章内容 · " + L.sections.length + " 节"));
+      var list = el("ol");
+      L.sections.forEach(function (name) { list.appendChild(el("li", null, name)); });
+      sections.appendChild(list); wrap.appendChild(sections);
+    }
+    if (L.diagram) {
+      var dg = el("div", "lesson-diagram");
+      dg.innerHTML = L.diagram;
+      wrap.appendChild(dg);
+    }
+
+    (L.points || []).forEach(function (pt) {
+      var d = el("div", "lesson-point");
+      d.appendChild(el("b", null, pt.t));
+      d.appendChild(el("p", null, pt.d));
+      if (pt.code) {
+        var pre = el("pre", "codeblock");
+        pre.textContent = pt.code;
+        d.appendChild(pre);
+      }
+      wrap.appendChild(d);
+    });
+
+    if (L.example) {
+      var ex = el("div", "lesson-example");
+      ex.appendChild(el("b", null, "例题"));
+      var pre2 = el("pre", "codeblock");
+      pre2.textContent = L.example.code;
+      ex.appendChild(pre2);
+      ex.appendChild(el("p", null, "结果：" + L.example.out));
+      ex.appendChild(el("p", "muted", L.example.d));
+      wrap.appendChild(ex);
+    }
+
+    if (L.pitfalls && L.pitfalls.length) {
+      var pf = el("div", "lesson-pitfall");
+      pf.appendChild(el("b", null, "⚠ 常见坑"));
+      L.pitfalls.forEach(function (p) { pf.appendChild(el("div", null, "· " + p)); });
+      wrap.appendChild(pf);
+    }
+
+    var qbox = el("div", "lesson-check");
+    qbox.appendChild(el("b", null, "学完自测（全对才能开始讲）"));
+    (L.check || []).forEach(function (c, i) {
+      var item = el("div", "check-item");
+      item.appendChild(el("div", "q", (i + 1) + ". " + c.q));
+      var opts = el("div", "acts");
+      if (c.options) {
+        c.options.forEach(function (o, j) {
+          var letter = String.fromCharCode(65 + j);
+          var b = el("button", "btn ghost", letter + ". " + o);
+          b.addEventListener("click", function () {
+            S.lessonAnswers[i] = letter;
+            opts.querySelectorAll("button").forEach(function (x) { x.className = "btn ghost"; });
+            b.className = "btn";
+          });
+          opts.appendChild(b);
+        });
+      } else {
+        ["对", "错"].forEach(function (v) {
+          var b = el("button", "btn ghost", v);
+          b.addEventListener("click", function () {
+            S.lessonAnswers[i] = v;
+            opts.querySelectorAll("button").forEach(function (x) { x.className = "btn ghost"; });
+            b.className = "btn";
+          });
+          opts.appendChild(b);
+        });
+      }
+      item.appendChild(opts);
+      qbox.appendChild(item);
+    });
+
+    $("#lessonBody").replaceChildren(wrap);
+    $("#lessonBox").classList.remove("hide");
+    if (!box) return;
+    box.appendChild(qbox);
+
+    var go = el("button", "btn", "学完了，开始讲");
+    go.style.marginTop = "12px";
+    go.addEventListener("click", function () {
+      var r = safe(function () { return S.session.checkLesson(S.lessonAnswers); });
+      if (r) apply(r);
+    });
+    box.appendChild(go);
+  }
+
+  function renderTransfer(box) {
+    var t = S.transferTask;
+    if (!t) { box.appendChild(el("div", "q", "正在准备检验题…")); return; }
+
+    box.appendChild(el("div", "q", "① 用自己的话说一遍（别照抄刚才的原话）"));
+    var ta = el("textarea");
+    ta.style.minHeight = "62px";
+    ta.placeholder = t.retell.prompt;
+    ta.addEventListener("input", function () { S.answers.retell = ta.value; });
+    box.appendChild(ta);
+
+    box.appendChild(el("div", "q", "② 判断：" + t.judge.prompt));
+    var jr = el("div", "acts");
+    [["对", true], ["错", false]].forEach(function (p) {
+      var b = el("button", "btn ghost", p[0]);
+      b.addEventListener("click", function () {
+        S.answers.judge = p[1];
+        jr.querySelectorAll("button").forEach(function (x) { x.className = "btn ghost"; });
+        b.className = "btn";
+      });
+      jr.appendChild(b);
+    });
+    box.appendChild(jr);
+
+    box.appendChild(el("div", "q", "③ 做题：" + t.solve.stem));
+    var sr = el("div", "acts");
+    t.solve.options.forEach(function (opt, i) {
+      var key = String.fromCharCode(65 + i);
+      var b = el("button", "btn ghost", key + ". " + opt);
+      b.addEventListener("click", function () {
+        S.answers.solve = key;
+        sr.querySelectorAll("button").forEach(function (x) { x.className = "btn ghost"; });
+        b.className = "btn";
+      });
+      sr.appendChild(b);
+    });
+    box.appendChild(sr);
+
+    var go = el("button", "btn", "提交，检验一下");
+    go.style.marginTop = "12px";
+    go.addEventListener("click", function () {
+      var r = safe(function () { return S.session.transfer(S.answers); });
+      if (r) apply(r);
+    });
+    box.appendChild(go);
+  }
+
+  /* ---------- 渲染 ---------- */
+  function renderAnalysis(a) {
+    renderFeedback(a);
+    if ($("#lessonBox").classList.contains("hide")) {
+      renderLesson(null);
+      $("#lessonBox").open = false;
+    }
+
+    var box = $("#steps");
+    box.innerHTML = "";
+    $("#stepDetail").classList.add("hide");
+    var label = { ok: "通", weak: "待", wrong: "错", missing: "缺" };
+    a.steps.forEach(function (s) {
+      var row = el("div", "step " + s.status);
+      row.appendChild(el("div", "n", label[s.status] || "?"));
+      var t = el("div", "t");
+      t.appendChild(el("div", null, s.status === "missing" ? "关键环节尚未覆盖" : s.claim));
+      t.appendChild(el("div", "note", s.status === "wrong" ? "存在矛盾 · 点击查看依据" : "点击查看教材对应位置"));
+      row.appendChild(t);
+      row.addEventListener("click", function () { renderStepDetail(s); });
+      box.appendChild(row);
+    });
+
+    var gb = $("#gaps");
+    gb.innerHTML = "";
+    if (a.gaps.length) {
+      $("#gapBox").classList.remove("hide");
+      a.gaps.forEach(function (g) {
+        var row = el("div", "gap");
+        row.appendChild(el("b", null, E.tagLabel(g.type)));
+        row.appendChild(el("span", null, g.desc));
+        gb.appendChild(row);
+      });
+    }
+
+    if (a.counterexample && a.counterexample.question) {
+      $("#ceBox").classList.remove("hide");
+      var ce = $("#ce");
+      ce.innerHTML = "";
+      ce.appendChild(el("div", null, "先检查这一步能否经受反例。"));
+      var q = el("p", null, "👉 " + a.counterexample.question);
+      q.style.fontWeight = "700";
+      ce.appendChild(q);
+    }
+  }
+
+  function renderStepDetail(step) {
+    var box = $("#stepDetail"), topic = S.session.topic;
+    box.replaceChildren(); box.classList.remove("hide");
+    box.appendChild(el("b", null, step.status === "wrong" ? "对照教材，检查这一步" : "对应的教材依据"));
+    if (step.status !== "missing") box.appendChild(el("p", null, "你的表述：「" + step.claim + "」"));
+    if (step.note) box.appendChild(el("p", null, step.note));
+    var index = topic.keypoints.findIndex(function (point) { return point.id === step.kp_id; });
+    if (index >= 0 && topic.lesson && topic.lesson.points[index]) {
+      var point = topic.lesson.points[index];
+      box.appendChild(el("p", null, "教材要点：" + point.t + "。" + point.d));
+      if (point.code) box.appendChild(el("pre", null, point.code));
+    }
+  }
+
+  function renderFeedback(a) {
+    var diagnosis = diagnoseFeedback(a);
+    var score = {
+      accuracy: diagnosis.status === "有明确错误" ? 0 : diagnosis.status === "回答不完整" ? 1 : 2,
+      completeness: a.coverage >= .9 ? 2 : a.coverage >= .4 ? 1 : 0,
+      specificity: a.scores.example >= 4 ? 2 : a.scores.example >= 2 ? 1 : 0,
+      causality: a.scores.logic >= 4 ? 2 : a.scores.logic >= 2 ? 1 : 0
+    };
+    var names = [["accuracy", "准确性"], ["completeness", "完整性"], ["specificity", "具体性"], ["causality", "因果性"]];
+    var total = names.reduce(function (sum, pair) { return sum + score[pair[0]]; }, 0);
+    S.scores = score;
+    paintRadar(DIMS.map(function (d) { return score[d[0]]; }));
+    renderMetrics(); saveProgress(total);
+    var risk = $("#risk");
+    var metrics = learningMetrics();
+    var high = total <= 3 || metrics.stalls >= 2 || metrics.hesitationMs >= 45000;
+    var medium = total <= 5 || metrics.stalls >= 1 || metrics.hesitationMs >= 20000;
+    risk.className = "pill " + (high ? "bad" : medium ? "warn" : "ok");
+    risk.textContent = high ? "建议重点复习" : medium ? "继续巩固" : "表现稳定";
+    var box = $("#feedback");
+    box.replaceChildren();
+    S.feedbackAttempts += 1;
+    box.appendChild(el("p", "feedback-verdict", "第 " + S.feedbackAttempts + " 次讲解 · 参考评分 " + total + "/8"));
+    box.appendChild(el("p", "feedback-tip", "判断：" + diagnosis.status + " · 按本章要点生成的本地参考评分"));
+    diagnosis.causes.forEach(function (cause, i) {
+      var row = el("div", "feedback-cause");
+      row.appendChild(el("b", null, (i === 0 ? "主要问题：" : "次要问题：") + cause.label));
+      row.appendChild(el("p", null, "依据：" + cause.evidence));
+      box.appendChild(row);
+    });
+    var grid = el("div", "feedback-grid");
+    names.forEach(function (pair) {
+      var item = el("div", "feedback-item");
+      item.appendChild(el("b", null, pair[1] + " " + score[pair[0]] + "/2"));
+      item.appendChild(el("span", null, score[pair[0]] === 2 ? "讲到了" : score[pair[0]] === 1 ? "还可补充" : "需要再讲清楚"));
+      grid.appendChild(item);
+    });
+    box.appendChild(grid);
+    box.appendChild(el("p", "rubric-note", "学习行为：讲解 " + learningMetrics().attempts + " 次，卡壳 " + learningMetrics().stalls + " 次；开始输入前用时 " + Math.round(learningMetrics().hesitationMs / 1000) + " 秒。"));
+    var tip = diagnosis.causes.length ? diagnosis.causes[0].next : "要点已覆盖，可以继续回应 AI 的追问。";
+    box.appendChild(el("p", "feedback-tip", "下一步：" + tip));
+    var aiButton = el("button", "btn ghost feedback-ai", "用 AI 细查错因与四维评分");
+    var attempt = S.lastExplanation;
+    aiButton.addEventListener("click", function () { requestAIDiagnosis(attempt, aiButton, box); });
+    box.appendChild(aiButton);
+    $("#feedbackBox").classList.remove("hide");
+    requestAIDiagnosis(attempt, aiButton, box);
+  }
+
+  function diagnoseFeedback(a) {
+    var types = {
+      CONCEPT_CONFUSION: { label: "概念混淆", next: "找出刚才说法中不成立的一步，再用具体例子检验。" },
+      STEP_MISSING: { label: "关键要点遗漏", next: "把遗漏的要点补进讲解，再完整说一遍。" },
+      VAGUE_EXPRESSION: { label: "表述不清", next: "用更具体的步骤和条件重新讲一遍。" }
+    };
+    var causes = [];
+    (a.gaps || []).forEach(function (gap) {
+      if (!types[gap.type] || causes.some(function (item) { return item.type === gap.type; })) return;
+      var step = gap.type === "CONCEPT_CONFUSION" ? a.steps.find(function (item) { return item.status === "wrong"; }) : null;
+      causes.push({ type: gap.type, label: types[gap.type].label,
+        evidence: step ? "你的原话「" + step.claim + "」；" + gap.desc : gap.desc,
+        next: types[gap.type].next });
+    });
+    return { status: causes.some(function (item) { return item.type === "CONCEPT_CONFUSION"; }) ? "有明确错误" :
+      causes.length ? "回答不完整" : "未发现明确错误", causes: causes.slice(0, 2) };
+  }
+
+  async function requestAIDiagnosis(attempt, button, box) {
+    if (!attempt || !attempt.answer) return;
+    button.disabled = true;
+    button.textContent = "AI 正在诊断与评分…";
+    var topic = attempt.topic;
+    var userId = "teaching-demo";
+    try {
+      userId = localStorage.getItem("xl_ai_user") || (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()));
+      localStorage.setItem("xl_ai_user", userId);
+    } catch (e) {}
+    var body = {
+      user_id: userId,
+      topic_id: topic.id,
+      student_answer: attempt.answer
+    };
+    var controller = new AbortController();
+    var timer = setTimeout(function () { controller.abort(); }, 30000);
+    try {
+      var response = await fetch("/agent/api/assess-topic", {
+        method: "POST", headers: {"Content-Type": "application/json"}, signal: controller.signal, body: JSON.stringify(body)
+      });
+      var data = await response.json().catch(function () { return {}; });
+      if (!response.ok) throw new Error(response.status === 401 ? "请先登录受保护的 AI 接口。" : data.error || "服务返回 " + response.status);
+      if (!button.isConnected) return;
+      var diagnosis = data.diagnosis, scoring = data.scoring, feedback = data.feedback;
+      var scoreSource = data.source === "local" ? "本地规则" : "模型";
+      if (!diagnosis || !scoring || !scoring.dimensions || !feedback) throw new Error("AI 返回的评价不完整，请重试。");
+      var dimensions = scoring.dimensions;
+      S.scores = {};
+      DIMS.forEach(function (item) { S.scores[item[0]] = dimensions[item[0]].score; });
+      paintRadar(DIMS.map(function (item) { return S.scores[item[0]]; }));
+      box.querySelector(".feedback-verdict").textContent = "第 " + S.feedbackAttempts + " 次讲解 · " + scoreSource + "评分 " + scoring.total + "/8";
+      box.querySelector(".feedback-tip").textContent = scoreSource + "判断：" + diagnosis.status + " · 根据本章课程要点评价";
+      box.querySelectorAll(".feedback-cause").forEach(function (item) { item.remove(); });
+      var grid = box.querySelector(".feedback-grid");
+      grid.replaceChildren();
+      DIMS.forEach(function (item) {
+        var card = el("div", "feedback-item");
+        card.appendChild(el("b", null, item[1] + " " + dimensions[item[0]].score + "/2"));
+        card.appendChild(el("span", null, dimensions[item[0]].evidence));
+        grid.appendChild(card);
+      });
+      var result = el("div", "feedback-ai-result");
+      result.appendChild(el("b", null, "AI 深度诊断：" + diagnosis.status));
+      result.appendChild(el("p", null, diagnosis.reason));
+      [diagnosis.primary, diagnosis.secondary].forEach(function (cause, index) {
+        if (cause) result.appendChild(el("p", null, (index ? "次要错因：" : "主要错因：") + cause.type + "。依据：" + cause.evidence));
+      });
+      if (feedback.followup) result.appendChild(el("p", null, "追问：" + feedback.followup));
+      box.appendChild(result);
+      try {
+        var records = window.XLProgress.read();
+        if (records[topic.id]) {
+          records[topic.id].total = scoring.total;
+          records[topic.id].dimensions = S.scores;
+          records[topic.id].scoreSource = data.source || "model";
+          records[topic.id].updatedAt = Date.now();
+          window.XLProgress.save(topic.id, records[topic.id]);
+        }
+      } catch (e) {}
+      push("ai", "AI 深度诊断：" + diagnosis.status + "。" + diagnosis.reason +
+        (diagnosis.primary ? "\n主要错因：" + diagnosis.primary.type + "。依据：" + diagnosis.primary.evidence : "") +
+        "\n四维评分：" + scoring.total + "/8。" + (feedback.followup ? "\n追问：" + feedback.followup : ""));
+      button.remove();
+    } catch (error) {
+      if (!button.isConnected) return;
+      button.disabled = false;
+      button.textContent = "重试 AI 诊断与评分";
+      var message = box.querySelector(".feedback-ai-error");
+      if (!message) { message = el("p", "feedback-tip feedback-ai-error"); box.appendChild(message); }
+      message.textContent = "AI 评价暂不可用：" + error.message;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  function renderRebuttalEvidence(result) {
+    var topic = S.session.topic, box = $("#evidence");
+    box.replaceChildren();
+    function row(label, value) {
+      var item = el("div", "evidence-row");
+      item.appendChild(el("b", null, label)); item.appendChild(el("p", null, value)); box.appendChild(item);
+    }
+    row("教材依据 · " + topic.course, topic.lesson.points.map(function (point) { return point.t + "：" + point.d; }).join("\n"));
+    if (topic.lesson.diagram) {
+      var diagram = el("div", "lesson-diagram"); diagram.innerHTML = topic.lesson.diagram; box.appendChild(diagram);
+    }
+    if (topic.lesson.example) row("实例验证", topic.lesson.example.code + "\n" + topic.lesson.example.d);
+    row("明确纠正", "AI 的质疑仅用于检验判断。正确表述是：" + result.correct_statement + " " + result.hint);
+    row("这次的判断", result.summary);
+    $("#evidenceBox").classList.remove("hide");
+  }
+
+  function renderDiff(d) {
+    $("#diffBox").classList.remove("hide");
+    var box = $("#diff");
+    box.innerHTML = "";
+    d.segments.forEach(function (s) {
+      if (s.op === "equal") { box.appendChild(document.createTextNode(s.text)); return; }
+      box.appendChild(el("span", s.op === "insert" ? "add" : "del", s.text));
+    });
+    var meta = el("div", null, d.summary + "（相似度 " + Math.round(d.similarity * 100) + "%）");
+    meta.style.cssText = "margin-top:8px;font-size:.76rem;color:#7c8ba2";
+    box.appendChild(meta);
+  }
+
+  function renderTransferResult(t) {
+    var box = $("#transferResult"); box.replaceChildren();
+    t.results.forEach(function (r) {
+      var row = el("div", "evidence-row");
+      row.appendChild(el("b", null, (r.ok ? "通过 · " : "再检查 · ") + r.label));
+      row.appendChild(el("p", null, r.detail)); box.appendChild(row);
+    });
+    $("#transferBox").classList.remove("hide");
+  }
+
+  function renderCascade(c) {
+    $("#casBox").classList.remove("hide");
+    var box = $("#cas");
+    box.innerHTML = "";
+    c.topics.forEach(function (t) {
+      var card = el("div", "link-card");
+      card.appendChild(el("b", null, t.title));
+      card.appendChild(el("span", null, t.reason));
+      box.appendChild(card);
+    });
+    c.questions.forEach(function (q) {
+      var card = el("div", "link-card");
+      card.appendChild(el("b", null, "历年真题 · " + (q.year || "")));
+      card.appendChild(el("span", null, q.stem));
+      box.appendChild(card);
+    });
+  }
+
+  function renderReport(r) {
+    renderMetrics();
+    push("ai", "本章完成：讲解 " + r.versions + " 次，卡壳 " + r.stalls + " 次。四维评价与推理路径已记录在右侧和目录中。");
+  }
+
+  /* ---------- 雷达 ---------- */
+  function paintRadar(values) {
+    var cv = $("#radar");
+    if (!cv) return;
+    var dpr = window.devicePixelRatio || 1;
+    var w = cv.clientWidth || 320, h = 240;
+    cv.width = w * dpr; cv.height = h * dpr; cv.style.height = h + "px";
+    var ctx = cv.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+
+    var accent = getComputedStyle(document.documentElement).getPropertyValue("--accent").trim() || "#2e69e9";
+    var cx = w / 2, cy = h / 2 + 4, R = Math.min(w, h) * 0.33, n = DIMS.length;
+    function pt(i, r) { var a = -Math.PI / 2 + i * 2 * Math.PI / n; return [cx + Math.cos(a) * r, cy + Math.sin(a) * r]; }
+
+    for (var g = 1; g <= 2; g++) {
+      ctx.beginPath();
+      for (var i = 0; i < n; i++) { var p = pt(i, R * g / 2); i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]); }
+      ctx.closePath(); ctx.strokeStyle = g === 2 ? "#b8d1d4" : "#e2eaed"; ctx.stroke();
+    }
+    for (var i2 = 0; i2 < n; i2++) {
+      var e = pt(i2, R);
+      ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(e[0], e[1]); ctx.strokeStyle = "#eef3f9"; ctx.stroke();
+    }
+
+    ctx.beginPath();
+    values.forEach(function (v, i3) {
+      var q = pt(i3, R * Math.max(0, Math.min(2, v)) / 2);
+      i3 ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1]);
+    });
+    ctx.closePath();
+    ctx.fillStyle = accent + "33"; ctx.fill();
+    ctx.strokeStyle = accent; ctx.lineWidth = 2; ctx.stroke();
+
+    ctx.font = "12px -apple-system,PingFang SC,sans-serif";
+    ctx.fillStyle = "#7c8ba2"; ctx.textAlign = "center";
+    DIMS.forEach(function (d, i4) {
+      var q = pt(i4, R + 17);
+      ctx.fillText(d[1], q[0], q[1] + 4);
+    });
+  }
+
+  window.addEventListener("resize", function () {
+    if (S.scores) paintRadar(DIMS.map(function (d) { return S.scores[d[0]]; }));
+    else paintRadar([0, 0, 0, 0]);
+  });
+
+  $("#changeTopic").addEventListener("click", function () {
+    $("#session").classList.add("hide");
+    $("#picker").classList.remove("hide");
+    $("#picker").scrollIntoView({ block: "start" });
+  });
+  renderTopics();
+  window.XLProgress.sync().catch(function () {});
+  var selectedTopic = decodeURIComponent(location.hash.slice(1));
+  if (selectedTopic && E.getTopic(selectedTopic)) start(selectedTopic);
+  else paintRadar([0, 0, 0, 0]);
+})();
+</script>
+
+</body>
+</html>

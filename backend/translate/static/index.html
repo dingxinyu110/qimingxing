@@ -1,0 +1,531 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>小老师 · 翻译</title>
+<style>
+  :root{
+    --bg:#F5F7FB;
+    --card:#FFFFFF;
+    --text:#0F172A;
+    --muted:#64748B;
+    --faint:#94A3B8;
+    --border:#E2E8F0;
+    --field:#F1F5F9;
+    --accent:#2563EB;
+    --accent-soft:#E8F0FE;
+    --danger:#DC2626;
+    --radius:14px;
+    --fs:16px;
+    --btn-h:50px;
+    --glow1:rgba(37,99,235,.10);
+    --glow2:rgba(14,165,233,.10);
+    --bg-image:none;
+  }
+
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0;
+    color:var(--text);
+    font-size:var(--fs);
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+    line-height:1.55;
+    background:
+      var(--bg-image),
+      radial-gradient(900px 520px at 8% -12%, var(--glow1), transparent 62%),
+      radial-gradient(760px 460px at 102% 0%, var(--glow2), transparent 58%),
+      var(--bg);
+    background-repeat:no-repeat;
+    background-size:cover, auto, auto, auto;
+    -webkit-font-smoothing:antialiased;
+  }
+  .app{max-width:880px;margin:0 auto;padding:22px 18px 72px;display:flex;flex-direction:column;gap:16px}
+
+  /* ---------- 顶栏 ---------- */
+  .topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+  .brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:1.15em;letter-spacing:.5px}
+  .brand .dot{width:12px;height:12px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 5px var(--accent-soft)}
+  .brand small{font-weight:500;color:var(--muted);font-size:.72em;letter-spacing:0}
+  .modes{display:flex;gap:4px;padding:3px;background:var(--card);border:1px solid var(--border);border-radius:999px}
+  .modes button{
+    border:0;background:transparent;color:var(--muted);cursor:pointer;
+    padding:7px 14px;border-radius:999px;font-size:.82em;font-family:inherit;
+    min-height:34px;
+  }
+  .modes button.on{background:var(--accent);color:#fff;font-weight:600}
+
+  /* ---------- 提示条 ---------- */
+  .banner{
+    display:none;padding:10px 14px;border-radius:12px;font-size:.82em;
+    background:#FFFBEB;border:1px solid #FDE68A;color:#92400E;
+  }
+  .banner.show{display:block}
+
+  /* ---------- 主卡片 ---------- */
+  .card{
+    background:var(--card);border:1px solid var(--border);border-radius:var(--radius);
+    padding:20px;box-shadow:0 10px 30px rgba(15,23,42,.06);
+    display:flex;flex-direction:column;gap:14px;
+  }
+
+  .langbar{display:flex;align-items:center;gap:8px}
+  .langbar select{
+    flex:1;min-width:0;appearance:none;
+    height:44px;padding:0 34px 0 14px;border-radius:10px;
+    border:1px solid var(--border);background:var(--field);
+    color:var(--text);font-size:.9em;font-family:inherit;cursor:pointer;
+    background-image:url("data:image/svg+xml;charset=utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%2364748B' stroke-width='2'/%3E%3C/svg%3E");
+    background-repeat:no-repeat;background-position:right 13px center;
+  }
+  .swap{
+    width:44px;height:44px;flex:0 0 44px;border-radius:10px;cursor:pointer;
+    border:1px solid var(--border);background:var(--card);color:var(--muted);
+    font-size:1.05em;line-height:1;
+  }
+  .swap:hover{color:var(--accent);border-color:var(--accent)}
+
+  textarea{
+    width:100%;border:1px solid var(--border);border-radius:12px;background:var(--field);
+    padding:14px;font-family:inherit;font-size:1em;color:var(--text);
+    resize:vertical;min-height:150px;line-height:1.6;outline:none;
+  }
+  textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+
+  .meta{display:flex;align-items:center;gap:12px;color:var(--faint);font-size:.78em;margin-top:6px}
+  .meta .grow{flex:1}
+  .link{
+    border:0;background:transparent;color:var(--accent);font-family:inherit;
+    font-size:1em;cursor:pointer;padding:2px 4px;
+  }
+  .link:hover{text-decoration:underline}
+
+  .styles{display:flex;gap:8px;flex-wrap:wrap}
+  .chip{
+    border:1px solid var(--border);background:var(--card);color:var(--muted);
+    padding:7px 16px;border-radius:999px;cursor:pointer;font-size:.82em;
+    font-family:inherit;min-height:36px;
+  }
+  .chip.on{background:var(--accent-soft);border-color:var(--accent);color:var(--accent);font-weight:600}
+
+  details.glossary{border:1px dashed var(--border);border-radius:10px;padding:0 12px}
+  details.glossary summary{cursor:pointer;color:var(--muted);font-size:.82em;padding:9px 0}
+  details.glossary textarea{min-height:70px;margin-bottom:12px;font-size:.85em}
+
+  .primary{
+    height:var(--btn-h);border:0;border-radius:calc(var(--radius) - 4px);
+    background:var(--accent);color:#fff;font-size:1.05em;font-weight:600;
+    font-family:inherit;cursor:pointer;letter-spacing:2px;
+  }
+  .primary:hover{filter:brightness(1.05)}
+  .primary:disabled{opacity:.6;cursor:progress;letter-spacing:1px}
+
+  /* ---------- 结果 ---------- */
+  .result{border-top:1px dashed var(--border);padding-top:14px;display:none}
+  .result.show{display:block}
+  .result-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:6px}
+  .result-head .info{color:var(--faint);font-size:.76em}
+  .actions{display:flex;gap:6px}
+  .actions button{
+    border:1px solid var(--border);background:var(--card);color:var(--muted);
+    border-radius:8px;padding:6px 12px;font-size:.78em;font-family:inherit;cursor:pointer;
+  }
+  .actions button:hover{color:var(--accent);border-color:var(--accent)}
+
+  .pair{padding:14px 0;border-bottom:1px solid var(--border);display:flex;gap:12px}
+  .pair:last-child{border-bottom:0}
+  .pair .text{flex:1;min-width:0}
+  .pair .src{color:var(--muted);font-size:.9em;margin-bottom:6px;word-break:break-word}
+  .pair .dst{font-size:1.04em;line-height:1.65;word-break:break-word}
+  .pair .say{
+    flex:0 0 30px;height:30px;border:0;background:transparent;color:var(--faint);
+    cursor:pointer;font-size:1em;border-radius:8px;
+  }
+  .pair .say:hover{color:var(--accent);background:var(--accent-soft)}
+
+  .hint{color:var(--faint);font-size:.75em;text-align:center;margin:2px 0 0}
+
+  /* ---------- 历史 ---------- */
+  .history h2{font-size:.9em;color:var(--muted);font-weight:600;margin:0 0 8px}
+  .history ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+  .history li button{
+    width:100%;text-align:left;border:1px solid var(--border);background:var(--card);
+    border-radius:10px;padding:10px 12px;cursor:pointer;font-family:inherit;color:var(--text);
+    font-size:.82em;display:flex;gap:10px;align-items:center;
+  }
+  .history li button:hover{border-color:var(--accent)}
+  .history .t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .history .time{color:var(--faint);font-size:.85em;flex:0 0 auto}
+
+  /* ---------- toast ---------- */
+  .toast{
+    position:fixed;left:50%;bottom:28px;transform:translateX(-50%) translateY(20px);
+    background:#0F172A;color:#fff;padding:10px 18px;border-radius:10px;font-size:.85em;
+    opacity:0;pointer-events:none;transition:.2s;max-width:88vw;text-align:center;z-index:99;
+  }
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+  @media (max-width:560px){
+    .app{padding:14px 12px 56px}
+    .card{padding:16px}
+    .brand small{display:none}
+    .modes button{padding:6px 11px}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <header class="topbar">
+    <div class="brand"><span class="dot"></span>小老师 <small>翻译</small></div>
+  </header>
+
+  <div class="banner" id="banner"></div>
+
+  <main class="card">
+    <div class="langbar">
+      <select id="source" aria-label="源语言"></select>
+      <button class="swap" id="swap" title="交换语言" aria-label="交换语言">⇄</button>
+      <select id="target" aria-label="目标语言"></select>
+    </div>
+
+    <div>
+      <textarea id="input" maxlength="8000" placeholder="粘贴或输入要翻译的文字……&#10;也可以按 Ctrl / ⌘ + Enter 直接翻译"></textarea>
+      <div class="meta">
+        <span id="count">0 / 8000</span>
+        <span class="grow"></span>
+        <button class="link" id="sample">载入示例</button>
+        <button class="link" id="clear">清空</button>
+      </div>
+    </div>
+
+    <div class="styles" id="styles" role="group" aria-label="翻译风格"></div>
+
+    <details class="glossary">
+      <summary>术语表（可选，适合课本 / 专业词）</summary>
+      <textarea id="glossary" placeholder="每行一条，用等号分隔：&#10;光合作用=photosynthesis&#10;小老师=Little Teacher"></textarea>
+    </details>
+
+    <button class="primary" id="go">翻 译</button>
+
+    <section class="result" id="result" aria-live="polite">
+      <div class="result-head">
+        <span class="info" id="resultMeta"></span>
+        <div class="actions">
+          <button id="speakAll">朗读</button>
+          <button id="copy">复制</button>
+        </div>
+      </div>
+      <div id="pairs"></div>
+    </section>
+
+    <p class="hint">Ctrl / ⌘ + Enter 快速翻译 · 可手动朗读结果</p>
+  </main>
+
+  <section class="history" id="historyBox" hidden>
+    <h2>最近翻译</h2>
+    <ul id="historyList"></ul>
+  </section>
+
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+(function () {
+  "use strict";
+
+  var $ = function (sel) { return document.querySelector(sel); };
+
+  var LANGS = [
+    ["auto", "自动检测"], ["zh", "中文"], ["en", "英语"], ["ja", "日语"],
+    ["ko", "韩语"], ["fr", "法语"], ["de", "德语"], ["es", "西班牙语"], ["ru", "俄语"]
+  ];
+  var STYLES = [["standard", "标准"], ["casual", "口语化"]];
+  var TTS_LANG = { zh: "zh-CN", en: "en-US", ja: "ja-JP", ko: "ko-KR", fr: "fr-FR", de: "de-DE", es: "es-ES", ru: "ru-RU" };
+  var SAMPLE = "指针变量存储对象的地址。\n通过解引用，可以访问该地址对应的对象。";
+  var HISTORY_KEY = "xy.translate.history";
+
+  var state = { style: "standard", detected: "zh", lastResult: null, loading: false };
+
+  var input = $("#input"), sourceSel = $("#source"), targetSel = $("#target");
+  var countEl = $("#count"), result = $("#result"), pairs = $("#pairs");
+  var resultMeta = $("#resultMeta"), go = $("#go"), toastEl = $("#toast");
+
+  /* ---------------- 初始化 ---------------- */
+
+  function fillSelect(sel, list, selected) {
+    sel.innerHTML = "";
+    list.forEach(function (item) {
+      var opt = document.createElement("option");
+      opt.value = item[0];
+      opt.textContent = item[1];
+      if (item[0] === selected) opt.selected = true;
+      sel.appendChild(opt);
+    });
+  }
+
+  fillSelect(sourceSel, LANGS, "auto");
+  fillSelect(targetSel, LANGS.slice(1), "en");
+
+  STYLES.forEach(function (item) {
+    var btn = document.createElement("button");
+    btn.className = "chip" + (item[0] === state.style ? " on" : "");
+    btn.textContent = item[1];
+    btn.dataset.style = item[0];
+    btn.addEventListener("click", function () {
+      state.style = item[0];
+      document.querySelectorAll(".chip").forEach(function (b) {
+        b.classList.toggle("on", b.dataset.style === state.style);
+      });
+    });
+    $("#styles").appendChild(btn);
+  });
+
+  /* ---------------- 交互 ---------------- */
+
+  function updateCount() {
+    countEl.textContent = input.value.length + " / 8000";
+  }
+  input.addEventListener("input", updateCount);
+  updateCount();
+
+  $("#sample").addEventListener("click", function () {
+    input.value = SAMPLE;
+    updateCount();
+    input.focus();
+  });
+
+  $("#clear").addEventListener("click", function () {
+    input.value = "";
+    updateCount();
+    result.classList.remove("show");
+    state.lastResult = null;
+    input.focus();
+  });
+
+  $("#swap").addEventListener("click", function () {
+    var from = sourceSel.value === "auto" ? (state.detected || "zh") : sourceSel.value;
+    var to = targetSel.value;
+    if (from === "auto") from = "zh";
+    fillSelect(sourceSel, LANGS, to);
+    fillSelect(targetSel, LANGS.slice(1), from);
+    if (state.lastResult) {
+      input.value = state.lastResult.full;
+      updateCount();
+    }
+  });
+
+  go.addEventListener("click", doTranslate);
+  document.addEventListener("keydown", function (e) {
+    if ((e.ctrlKey || e.metaKey) && e.key === "Enter") { e.preventDefault(); doTranslate(); }
+  });
+
+  /* ---------------- 术语表 ---------------- */
+
+  function parseGlossary() {
+    var raw = $("#glossary").value || "";
+    return raw.split(/\n+/).map(function (line) {
+      var m = line.split(/[=＝]/);
+      if (m.length < 2) return null;
+      var term = m[0].trim(), trans = m.slice(1).join("=").trim();
+      return term && trans ? { term: term, translation: trans } : null;
+    }).filter(Boolean);
+  }
+
+  /* ---------------- 翻译 ---------------- */
+
+  function setLoading(loading) {
+    state.loading = loading;
+    go.disabled = loading;
+    go.textContent = loading ? "翻译中…" : "翻 译";
+  }
+
+  function showToast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add("show");
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(function () { toastEl.classList.remove("show"); }, 2600);
+  }
+
+  function doTranslate() {
+    if (state.loading) return;
+    var text = input.value.trim();
+    if (!text) { showToast("先输入要翻译的文字"); input.focus(); return; }
+
+    var payload = {
+      text: text,
+      source: sourceSel.value,
+      target: targetSel.value,
+      style: state.style,
+      glossary: parseGlossary()
+    };
+
+    setLoading(true);
+    fetch("api/translate", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload)
+    }).then(function (res) {
+      return res.json().then(function (data) {
+        if (!res.ok) throw new Error(data.detail || "翻译失败");
+        return data;
+      });
+    }).then(function (data) {
+      render(data);
+      saveHistory(text, payload, data);
+    }).catch(function (err) {
+      showToast(err.message || "请求失败，请检查后端是否启动");
+    }).finally(function () {
+      setLoading(false);
+    });
+  }
+
+  function render(data) {
+    state.lastResult = data;
+    state.detected = data.detected;
+
+    pairs.innerHTML = "";
+    data.segments.forEach(function (seg) {
+      var row = document.createElement("div");
+      row.className = "pair";
+
+      var text = document.createElement("div");
+      text.className = "text";
+
+      var src = document.createElement("div");
+      src.className = "src";
+      src.textContent = seg.src;
+
+      var dst = document.createElement("div");
+      dst.className = "dst";
+      dst.textContent = seg.dst;
+
+      text.appendChild(src);
+      text.appendChild(dst);
+
+      var say = document.createElement("button");
+      say.className = "say";
+      say.type = "button";
+      say.title = "朗读这句";
+      say.textContent = "🔊";
+      say.addEventListener("click", function () { speak(seg.dst, data.target); });
+
+      row.appendChild(text);
+      row.appendChild(say);
+      pairs.appendChild(row);
+    });
+
+    var styleLabel = { standard: "标准", casual: "口语化" }[data.style] || data.style;
+    var modeLabel = data.mode === "mock" ? "演示模式" : "模型翻译";
+    resultMeta.textContent = data.segments.length + " 句 · " + data.elapsed_ms + " ms · " + styleLabel + " · " + modeLabel;
+    result.classList.add("show");
+
+  }
+
+  /* ---------------- 朗读 / 复制 ---------------- */
+
+  function speak(text, lang) {
+    if (!text) return;
+    if (!("speechSynthesis" in window)) { showToast("当前浏览器不支持语音朗读"); return; }
+    window.speechSynthesis.cancel();
+    var u = new SpeechSynthesisUtterance(text);
+    u.lang = TTS_LANG[lang] || lang || "zh-CN";
+    u.rate = 1;
+    window.speechSynthesis.speak(u);
+  }
+
+  $("#speakAll").addEventListener("click", function () {
+    if (!state.lastResult) return;
+    speak(state.lastResult.full, state.lastResult.target);
+  });
+
+  $("#copy").addEventListener("click", function () {
+    if (!state.lastResult) return;
+    var text = state.lastResult.full;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () { showToast("已复制译文"); },
+        function () { showToast("复制失败，请手动选择"); });
+    } else {
+      showToast("当前浏览器不支持一键复制");
+    }
+  });
+
+  /* ---------------- 历史记录 ---------------- */
+
+  function readHistory() {
+    try { return JSON.parse(localStorage.getItem(HISTORY_KEY) || "[]"); } catch (e) { return []; }
+  }
+
+  function saveHistory(text, payload, data) {
+    var list = readHistory();
+    list.unshift({
+      text: text,
+      full: data.full,
+      source: payload.source,
+      target: payload.target,
+      style: payload.style,
+      ts: Date.now()
+    });
+    list = list.slice(0, 8);
+    try { localStorage.setItem(HISTORY_KEY, JSON.stringify(list)); } catch (e) {}
+    renderHistory();
+  }
+
+  function renderHistory() {
+    var list = readHistory();
+    var box = $("#historyBox"), ul = $("#historyList");
+    if (!list.length) { box.hidden = true; return; }
+    box.hidden = false;
+    ul.innerHTML = "";
+    list.forEach(function (item) {
+      var li = document.createElement("li");
+      var btn = document.createElement("button");
+      btn.type = "button";
+
+      var t = document.createElement("span");
+      t.className = "t";
+      t.textContent = item.text.replace(/\s+/g, " ");
+
+      var time = document.createElement("span");
+      time.className = "time";
+      time.textContent = new Date(item.ts).toLocaleTimeString("zh-CN", { hour: "2-digit", minute: "2-digit" });
+
+      btn.appendChild(t);
+      btn.appendChild(time);
+      btn.addEventListener("click", function () {
+        input.value = item.text;
+        updateCount();
+        fillSelect(sourceSel, LANGS, item.source);
+        fillSelect(targetSel, LANGS.slice(1), item.target);
+        state.style = item.style;
+        document.querySelectorAll(".chip").forEach(function (b) {
+          b.classList.toggle("on", b.dataset.style === item.style);
+        });
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      });
+
+      li.appendChild(btn);
+      ul.appendChild(li);
+    });
+  }
+
+  renderHistory();
+
+  /* ---------------- 健康检查 ---------------- */
+
+  fetch("api/health").then(function (r) { return r.json(); }).then(function (h) {
+    if (h.mode === "mock") {
+      var b = $("#banner");
+      b.textContent = "当前未配置 API Key，处于演示模式：只有内置示例句会返回真实译文，其余为占位文本。配置 DEEPSEEK_API_KEY 后重启即可。";
+      b.classList.add("show");
+    }
+  }).catch(function () {
+    var b = $("#banner");
+    b.textContent = "连不上后端（请确认已运行 python3 app.py），页面交互仍可预览。";
+    b.classList.add("show");
+  });
+})();
+</script>
+</body>
+</html>

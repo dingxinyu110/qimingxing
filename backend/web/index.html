@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#2f9d67">
+<meta name="description" content="启明星：面向大学生的讲解式学习平台">
+<title>小老师 AI 学习助手</title>
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="college.css">
+<link rel="stylesheet" href="ui-refresh.css">
+</head>
+<body>
+<div id="offline-banner" style="display:none;background:#fff4db;color:#7a5311;padding:10px;text-align:center">离线模式：课程、规则评分和本地记录可用；AI、云端翻译等联网功能暂不可用。</div><main id="app"></main><script>
+async function syncOffline() {
+  const banner = document.getElementById("offline-banner");
+  if (!navigator.onLine) { banner.style.display = "block"; return; }
+  try {
+    const response = await fetch("/api/gateway/health", {cache:"no-store", signal:AbortSignal.timeout(3000)});
+    banner.style.display = response.ok ? "none" : "block";
+  } catch (_) { banner.style.display = "block"; }
+}
+addEventListener("online", syncOffline);
+addEventListener("offline", syncOffline);
+syncOffline();
+</script>
+<script src="progress-sync.js" defer></script>
+<script src="app.js" defer></script>
+</body>
+</html>

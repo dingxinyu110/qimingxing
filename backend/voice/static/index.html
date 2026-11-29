@@ -1,0 +1,455 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>小老师 · 变声</title>
+<style>
+  :root{
+    --bg:#F5F7FB; --card:#FFFFFF; --text:#0F172A; --muted:#64748B; --faint:#94A3B8;
+    --border:#E2E8F0; --field:#F1F5F9; --accent:#2563EB; --accent-soft:#E8F0FE;
+    --radius:14px; --fs:16px; --btn-h:52px;
+    --glow1:rgba(37,99,235,.10); --glow2:rgba(124,58,237,.10); --bg-image:none;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; color:var(--text); font-size:var(--fs); line-height:1.55;
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+    background:var(--bg-image),
+      radial-gradient(900px 520px at 8% -12%, var(--glow1), transparent 62%),
+      radial-gradient(760px 460px at 102% 0%, var(--glow2), transparent 58%),
+      var(--bg);
+    background-repeat:no-repeat; background-size:cover, auto, auto, auto;
+    -webkit-font-smoothing:antialiased;
+  }
+  .app{max-width:880px;margin:0 auto;padding:22px 18px 72px;display:flex;flex-direction:column;gap:16px}
+
+  .topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+  .brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:1.15em}
+  .brand .dot{width:12px;height:12px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 5px var(--accent-soft)}
+  .brand small{font-weight:500;color:var(--muted);font-size:.72em}
+  .modes{display:flex;gap:4px;padding:3px;background:var(--card);border:1px solid var(--border);border-radius:999px}
+  .modes button{border:0;background:transparent;color:var(--muted);cursor:pointer;padding:7px 14px;border-radius:999px;font-size:.82em;font-family:inherit;min-height:34px}
+  .modes button.on{background:var(--accent);color:#fff;font-weight:600}
+
+  .banner{display:none;padding:10px 14px;border-radius:12px;font-size:.8em;background:#FFFBEB;border:1px solid #FDE68A;color:#92400E}
+  .banner.show{display:block}
+
+  .card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:20px;
+        box-shadow:0 10px 30px rgba(15,23,42,.06);display:flex;flex-direction:column;gap:16px}
+
+  textarea{width:100%;border:1px solid var(--border);border-radius:12px;background:var(--field);
+    padding:14px;font-family:inherit;font-size:1em;color:var(--text);resize:vertical;min-height:130px;line-height:1.6;outline:none}
+  textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+
+  .meta{display:flex;align-items:center;gap:12px;color:var(--faint);font-size:.78em;margin-top:6px}
+  .meta .grow{flex:1}
+  .link{border:0;background:transparent;color:var(--accent);font-family:inherit;font-size:1em;cursor:pointer;padding:2px 4px}
+  .link:hover{text-decoration:underline}
+
+  .row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+  .field{display:flex;flex-direction:column;gap:6px;flex:1;min-width:180px}
+  .field label{font-size:.78em;color:var(--muted)}
+  select{height:44px;padding:0 34px 0 14px;border-radius:10px;border:1px solid var(--border);
+    background:var(--field) url("data:image/svg+xml;charset=utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%2364748B' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 13px center;
+    appearance:none;color:var(--text);font-size:.9em;font-family:inherit;cursor:pointer;width:100%}
+  input[type=range]{width:100%;accent-color:var(--accent);height:28px}
+
+  .presets{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+  @media (max-width:640px){.presets{grid-template-columns:repeat(2,1fr)}}
+  .preset{border:1px solid var(--border);background:var(--card);border-radius:12px;padding:12px 8px;
+    cursor:pointer;font-family:inherit;color:var(--text);display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center}
+  .preset:hover{border-color:var(--accent)}
+  .preset .ico{font-size:1.45em;line-height:1.2}
+  .preset .nm{font-size:.85em;font-weight:600}
+  .preset .ds{font-size:.68em;color:var(--faint)}
+  .preset.on{background:var(--accent-soft);border-color:var(--accent)}
+  .preset.on .nm{color:var(--accent)}
+
+  .primary{height:var(--btn-h);border:0;border-radius:calc(var(--radius) - 4px);background:var(--accent);
+    color:#fff;font-size:1.05em;font-weight:600;font-family:inherit;cursor:pointer;letter-spacing:2px}
+  .primary:disabled{opacity:.6;cursor:progress;letter-spacing:1px}
+
+  .player{display:none;border-top:1px dashed var(--border);padding-top:16px}
+  .player.show{display:block}
+  .wavewrap{position:relative;background:var(--field);border-radius:12px;padding:8px;margin-bottom:12px}
+  canvas{display:block;width:100%;height:76px}
+  audio{width:100%;margin-bottom:10px}
+  .playinfo{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:.78em;color:var(--faint)}
+  .playinfo .x{display:flex;gap:8px}
+  .playinfo button,.playinfo a{border:1px solid var(--border);background:var(--card);color:var(--muted);
+    border-radius:8px;padding:6px 12px;font-size:1em;font-family:inherit;cursor:pointer;text-decoration:none}
+  .playinfo button:hover,.playinfo a:hover{color:var(--accent);border-color:var(--accent)}
+
+  .hint{color:var(--faint);font-size:.75em;text-align:center;margin:0}
+
+  .history h2{font-size:.9em;color:var(--muted);font-weight:600;margin:0 0 8px}
+  .history ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+  .history li button{width:100%;text-align:left;border:1px solid var(--border);background:var(--card);
+    border-radius:10px;padding:10px 12px;cursor:pointer;font-family:inherit;color:var(--text);
+    font-size:.82em;display:flex;gap:10px;align-items:center}
+  .history li button:hover{border-color:var(--accent)}
+  .history .t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .history .tag{color:var(--accent);flex:0 0 auto;font-size:.95em}
+
+  .toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%) translateY(20px);
+    background:#0F172A;color:#fff;padding:10px 18px;border-radius:10px;font-size:.85em;opacity:0;
+    pointer-events:none;transition:.2s;max-width:88vw;text-align:center;z-index:99}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+  @media (max-width:560px){.app{padding:14px 12px 56px}.card{padding:16px}.brand small{display:none}}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <header class="topbar">
+    <div class="brand"><span class="dot"></span>小老师 <small>文字变声</small></div>
+  </header>
+
+  <div class="banner" id="banner"></div>
+
+  <main class="card">
+    <div>
+      <textarea id="input" maxlength="500" placeholder="输入要变成声音的文字……&#10;建议 3 句话以内，生成更快"></textarea>
+      <div class="meta">
+        <span id="count">0 / 500</span>
+        <span class="grow"></span>
+        <button class="link" id="sample">载入示例</button>
+        <button class="link" id="clear">清空</button>
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="field">
+        <label for="voice">音色</label>
+        <select id="voice"></select>
+      </div>
+      <div class="field">
+        <label for="speed">语速 <span id="speedVal">1.0×</span></label>
+        <input type="range" id="speed" min="0.7" max="1.3" step="0.05" value="1">
+      </div>
+    </div>
+
+    <div>
+      <div class="field" style="margin-bottom:8px"><label>变声效果</label></div>
+      <div class="presets" id="presets"></div>
+    </div>
+
+    <button class="primary" id="go">生成声音</button>
+
+    <section class="player" id="player">
+      <div class="wavewrap"><canvas id="wave" width="800" height="76"></canvas></div>
+      <audio id="audio" controls preload="auto"></audio>
+      <div class="playinfo">
+        <span id="playMeta"></span>
+        <div class="x">
+          <button id="replay">重播</button>
+          <a id="download" download="voice.wav">下载 WAV</a>
+        </div>
+      </div>
+    </section>
+
+    <p class="hint" id="engineHint">正在检测引擎…</p>
+  </main>
+
+  <section class="history" id="historyBox" hidden>
+    <h2>最近生成</h2>
+    <ul id="historyList"></ul>
+  </section>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+(function () {
+  "use strict";
+
+  var $ = function (s) { return document.querySelector(s); };
+
+  var SAMPLE = "指针变量存储对象的地址，通过解引用访问该对象。";
+  var HISTORY_KEY = "xy.voice.history";
+
+  var state = { preset: "original", presets: [], audioUrl: "", peaks: null, raf: null };
+
+  var input = $("#input"), voiceSel = $("#voice"), speedEl = $("#speed");
+  var countEl = $("#count"), go = $("#go"), audio = $("#audio"), player = $("#player");
+  var canvas = $("#wave"), toastEl = $("#toast");
+
+  /* ---------------- 通用 ---------------- */
+
+  function showToast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add("show");
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(function () { toastEl.classList.remove("show"); }, 2600);
+  }
+
+  function updateCount() { countEl.textContent = input.value.length + " / 500"; }
+  input.addEventListener("input", updateCount);
+  updateCount();
+
+  $("#sample").addEventListener("click", function () {
+    input.value = SAMPLE; updateCount(); input.focus();
+  });
+  $("#clear").addEventListener("click", function () {
+    input.value = ""; updateCount(); input.focus();
+  });
+
+  speedEl.addEventListener("input", function () {
+    $("#speedVal").textContent = Number(speedEl.value).toFixed(2) + "×";
+  });
+
+  /* ---------------- 数据加载 ---------------- */
+
+  fetch("api/voice/health").then(function (r) { return r.json(); }).then(function (h) {
+    if (h.engine === "none") {
+      var b = $("#banner");
+      b.textContent = "当前系统没有可用的 TTS 引擎（仅 macOS 自带 say）。部署到服务器时请换成 Edge-TTS 或云端语音服务。";
+      b.classList.add("show");
+      $("#engineHint").textContent = "引擎不可用";
+    } else {
+      $("#engineHint").textContent = "引擎：macOS say · 变调：" +
+        (h.varipitch === "librosa" ? "相位声码器" : "WSOLA（自研，音调变、语速不变）");
+    }
+  }).catch(function () {
+    var b = $("#banner");
+    b.textContent = "连不上后端，请先运行 python3 app.py";
+    b.classList.add("show");
+  });
+
+  fetch("api/voice/voices").then(function (r) { return r.json(); }).then(function (data) {
+    var list = data.voices || [];
+    voiceSel.innerHTML = "";
+    list.forEach(function (v) {
+      var opt = document.createElement("option");
+      opt.value = v.id;
+      opt.textContent = v.label + " · " + v.desc + "（" + v.region + "）";
+      voiceSel.appendChild(opt);
+    });
+    if (!list.length) {
+      var opt = document.createElement("option");
+      opt.textContent = "无可用音色";
+      voiceSel.appendChild(opt);
+    }
+  });
+
+  fetch("api/voice/presets").then(function (r) { return r.json(); }).then(function (data) {
+    state.presets = data.presets || [];
+    var box = $("#presets");
+    box.innerHTML = "";
+    state.presets.forEach(function (p) {
+      var btn = document.createElement("button");
+      btn.className = "preset" + (p.id === state.preset ? " on" : "");
+      btn.type = "button";
+      btn.dataset.id = p.id;
+
+      var ico = document.createElement("span"); ico.className = "ico"; ico.textContent = p.icon;
+      var nm = document.createElement("span"); nm.className = "nm"; nm.textContent = p.label;
+      var ds = document.createElement("span"); ds.className = "ds"; ds.textContent = p.desc;
+
+      btn.appendChild(ico); btn.appendChild(nm); btn.appendChild(ds);
+      btn.addEventListener("click", function () {
+        state.preset = p.id;
+        document.querySelectorAll(".preset").forEach(function (b) {
+          b.classList.toggle("on", b.dataset.id === p.id);
+        });
+      });
+      box.appendChild(btn);
+    });
+  });
+
+  /* ---------------- 生成 ---------------- */
+
+  go.addEventListener("click", generate);
+
+  function generate() {
+    var text = input.value.trim();
+    if (!text) { showToast("先输入一点文字"); input.focus(); return; }
+
+    go.disabled = true;
+    go.textContent = "合成中…";
+
+    fetch("api/voice/synthesize", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        text: text,
+        voice: voiceSel.value,
+        preset: state.preset,
+        speed: Number(speedEl.value)
+      })
+    }).then(function (res) {
+      return res.json().then(function (data) {
+        if (!res.ok) throw new Error(data.detail || "合成失败");
+        return data;
+      });
+    }).then(function (data) {
+      playResult(data, text);
+      saveHistory(text, data);
+    }).catch(function (err) {
+      showToast(err.message || "请求失败");
+    }).finally(function () {
+      go.disabled = false;
+      go.textContent = "生成声音";
+    });
+  }
+
+  function playResult(data, text) {
+    state.audioUrl = data.url;
+    audio.src = data.url;
+    $("#download").href = data.url;
+    $("#download").download = "voice-" + data.preset + ".wav";
+    $("#playMeta").textContent =
+      data.duration_ms + " ms · 生成耗时 " + data.elapsed_ms + " ms · " + data.preset_label + " · " +
+      (data.size / 1024).toFixed(0) + " KB";
+    player.classList.add("show");
+
+    audio.play().catch(function () { /* 浏览器拦截自动播放时，用户点一下即可 */ });
+    drawWave(data.url);
+  }
+
+  $("#replay").addEventListener("click", function () {
+    if (!state.audioUrl) return;
+    audio.currentTime = 0;
+    audio.play().catch(function () {});
+  });
+
+  audio.addEventListener("timeupdate", function () {
+    if (!state.peaks) return;
+    renderWave(audio.duration ? audio.currentTime / audio.duration : 0);
+  });
+  audio.addEventListener("ended", function () { renderWave(0); });
+
+  /* ---------------- 波形 ---------------- */
+
+  function drawWave(url) {
+    var Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return;
+    fetch(url).then(function (r) { return r.arrayBuffer(); }).then(function (buf) {
+      var ctx = new Ctx();
+      ctx.decodeAudioData(buf.slice(0), function (audioBuf) {
+        var data = audioBuf.getChannelData(0);
+        var bars = 96;
+        var step = Math.max(1, Math.floor(data.length / bars));
+        var peaks = [];
+        for (var i = 0; i < bars; i++) {
+          var max = 0;
+          for (var j = 0; j < step; j++) {
+            var v = Math.abs(data[i * step + j] || 0);
+            if (v > max) max = v;
+          }
+          peaks.push(max);
+        }
+        state.peaks = peaks;
+        renderWave(0);
+        ctx.close && ctx.close();
+      }, function () {
+        state.peaks = null;
+      });
+    });
+  }
+
+  function renderWave(progress) {
+    var peaks = state.peaks;
+    var dpr = window.devicePixelRatio || 1;
+    var cssW = canvas.clientWidth || 800;
+    var cssH = 76;
+
+    if (canvas.width !== Math.round(cssW * dpr)) {
+      canvas.width = Math.round(cssW * dpr);
+      canvas.height = Math.round(cssH * dpr);
+    }
+    var ctx = canvas.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, cssW, cssH);
+    if (!peaks) return;
+
+    var styles = getComputedStyle(document.documentElement);
+    var accent = styles.getPropertyValue("--accent").trim() || "#2563EB";
+    var faint = "#CBD5E1";
+
+    var barW = cssW / peaks.length;
+    var mid = cssH / 2;
+    var cut = progress * peaks.length;
+
+    for (var i = 0; i < peaks.length; i++) {
+      var h = Math.max(3, peaks[i] * (cssH - 10));
+      ctx.fillStyle = i <= cut ? accent : faint;
+      var x = i * barW + barW * 0.18;
+      var w = Math.max(2, barW * 0.64);
+      ctx.beginPath();
+      if (ctx.roundRect) {
+        ctx.roundRect(x, mid - h / 2, w, h, w / 2);
+        ctx.fill();
+      } else {
+        ctx.fillRect(x, mid - h / 2, w, h);
+      }
+    }
+  }
+
+  window.addEventListener("resize", function () {
+    if (state.peaks) renderWave(audio.duration ? audio.currentTime / audio.duration : 0);
+  });
+
+  /* ---------------- 历史 ---------------- */
+
+  function readHistory() {
+    try { return JSON.parse(localStorage.getItem(HISTORY_KEY) || "[]"); } catch (e) { return []; }
+  }
+
+  function saveHistory(text, data) {
+    var list = readHistory();
+    list.unshift({
+      text: text,
+      voice: data.voice,
+      preset: data.preset,
+      presetLabel: data.preset_label,
+      speed: Number(speedEl.value),
+      ts: Date.now()
+    });
+    try { localStorage.setItem(HISTORY_KEY, JSON.stringify(list.slice(0, 8))); } catch (e) {}
+    renderHistory();
+  }
+
+  function renderHistory() {
+    var list = readHistory();
+    var box = $("#historyBox"), ul = $("#historyList");
+    if (!list.length) { box.hidden = true; return; }
+    box.hidden = false;
+    ul.innerHTML = "";
+    list.forEach(function (item) {
+      var li = document.createElement("li");
+      var btn = document.createElement("button");
+      btn.type = "button";
+
+      var t = document.createElement("span");
+      t.className = "t";
+      t.textContent = item.text.replace(/\s+/g, " ");
+
+      var tag = document.createElement("span");
+      tag.className = "tag";
+      tag.textContent = item.presetLabel || item.preset;
+
+      btn.appendChild(t); btn.appendChild(tag);
+      btn.addEventListener("click", function () {
+        input.value = item.text;
+        updateCount();
+        state.preset = item.preset;
+        document.querySelectorAll(".preset").forEach(function (b) {
+          b.classList.toggle("on", b.dataset.id === item.preset);
+        });
+        if (item.voice) voiceSel.value = item.voice;
+        if (item.speed) { speedEl.value = item.speed; $("#speedVal").textContent = item.speed.toFixed(2) + "×"; }
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      });
+
+      li.appendChild(btn);
+      ul.appendChild(li);
+    });
+  }
+
+  renderHistory();
+})();
+</script>
+</body>
+</html>

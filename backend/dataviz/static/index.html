@@ -1,0 +1,652 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>小老师 · 数据可视化</title>
+<style>
+  :root{
+    --bg:#F5F7FB; --card:#FFFFFF; --text:#0F172A; --muted:#64748B; --faint:#94A3B8;
+    --border:#E2E8F0; --field:#F1F5F9; --accent:#2563EB; --accent-soft:#E8F0FE;
+    --radius:14px; --fs:16px;
+    --glow1:rgba(37,99,235,.10); --glow2:rgba(14,165,233,.10); --bg-image:none;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; color:var(--text); font-size:var(--fs); line-height:1.55;
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+    background:var(--bg-image),
+      radial-gradient(900px 520px at 8% -12%, var(--glow1), transparent 62%),
+      radial-gradient(760px 460px at 102% 0%, var(--glow2), transparent 58%),
+      var(--bg);
+    background-repeat:no-repeat; background-size:cover, auto, auto, auto;
+    -webkit-font-smoothing:antialiased;
+  }
+  .app{max-width:1000px;margin:0 auto;padding:22px 18px 72px;display:flex;flex-direction:column;gap:16px}
+
+  .topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+  .brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:1.15em}
+  .brand .dot{width:12px;height:12px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 5px var(--accent-soft)}
+  .brand small{font-weight:500;color:var(--muted);font-size:.72em}
+  .modes{display:flex;gap:4px;padding:3px;background:var(--card);border:1px solid var(--border);border-radius:999px}
+  .modes button{border:0;background:transparent;color:var(--muted);cursor:pointer;padding:7px 14px;border-radius:999px;font-size:.82em;font-family:inherit;min-height:34px}
+  .modes button.on{background:var(--accent);color:#fff;font-weight:600}
+
+  .card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:18px;
+        box-shadow:0 10px 30px rgba(15,23,42,.06);display:flex;flex-direction:column;gap:14px}
+
+  /* 上传区 */
+  .drop{
+    border:2px dashed var(--border);border-radius:var(--radius);padding:34px 20px;text-align:center;
+    cursor:pointer;transition:.15s;background:var(--card);
+  }
+  .drop:hover,.drop.over{border-color:var(--accent);background:var(--accent-soft)}
+  .drop .big{font-size:2em;line-height:1;margin-bottom:8px}
+  .drop .t1{font-weight:600;margin-bottom:4px}
+  .drop .t2{color:var(--muted);font-size:.82em}
+  .drop .t3{color:var(--faint);font-size:.74em;margin-top:8px}
+
+  .filebar{display:none;align-items:center;gap:10px;flex-wrap:wrap;font-size:.85em;color:var(--muted)}
+  .filebar.show{display:flex}
+  .filebar .name{color:var(--text);font-weight:600}
+  .filebar .grow{flex:1}
+  .ghost{border:1px solid var(--border);background:var(--card);color:var(--muted);border-radius:8px;
+         padding:6px 12px;font-size:.85em;font-family:inherit;cursor:pointer}
+  .ghost:hover{color:var(--accent);border-color:var(--accent)}
+
+  .sheets{display:flex;gap:6px;flex-wrap:wrap}
+  .sheet{border:1px solid var(--border);background:var(--card);color:var(--muted);border-radius:999px;
+         padding:5px 14px;font-size:.8em;font-family:inherit;cursor:pointer}
+  .sheet.on{background:var(--accent-soft);border-color:var(--accent);color:var(--accent);font-weight:600}
+
+  /* 配置 */
+  .config{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+  .field{display:flex;flex-direction:column;gap:6px;min-width:0}
+  .field label{font-size:.76em;color:var(--muted)}
+  select{height:42px;padding:0 32px 0 12px;border-radius:10px;border:1px solid var(--border);
+    background:var(--field) url("data:image/svg+xml;charset=utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%2364748B' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 12px center;
+    appearance:none;color:var(--text);font-size:.9em;font-family:inherit;cursor:pointer;width:100%}
+
+  .metrics{display:flex;gap:8px;flex-wrap:wrap}
+  .metric{border:1px solid var(--border);background:var(--card);color:var(--muted);border-radius:999px;
+          padding:6px 14px;font-size:.8em;font-family:inherit;cursor:pointer}
+  .metric.on{background:var(--accent-soft);border-color:var(--accent);color:var(--accent);font-weight:600}
+
+  .types{display:flex;gap:8px;flex-wrap:wrap}
+  .type{border:1px solid var(--border);background:var(--card);color:var(--muted);border-radius:10px;
+        padding:7px 14px;font-size:.8em;font-family:inherit;cursor:pointer;display:flex;gap:6px;align-items:center}
+  .type.on{background:var(--accent-soft);border-color:var(--accent);color:var(--accent);font-weight:600}
+
+  /* 图表 */
+  .chartwrap{position:relative;background:var(--card);border:1px solid var(--border);border-radius:var(--radius);
+             padding:10px;min-height:380px}
+  #chart{width:100%;height:380px}
+  .insights{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px}
+  .insight{background:var(--accent-soft);color:var(--accent);border-radius:8px;padding:6px 12px;font-size:.78em}
+  .note{color:var(--faint);font-size:.76em;margin:0}
+
+  .toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .toolbar .grow{flex:1}
+
+  details.preview{border:1px solid var(--border);border-radius:12px;padding:0 14px;background:var(--card)}
+  details.preview summary{cursor:pointer;color:var(--muted);font-size:.82em;padding:10px 0}
+  .tablebox{overflow:auto;max-height:320px;margin-bottom:12px;border-radius:8px}
+  table{border-collapse:collapse;width:100%;font-size:.78em}
+  th,td{padding:7px 10px;border-bottom:1px solid var(--border);text-align:left;white-space:nowrap}
+  th{position:sticky;top:0;background:var(--field);color:var(--muted);font-weight:600}
+  td.num{text-align:right;font-variant-numeric:tabular-nums}
+
+  .empty{color:var(--faint);text-align:center;padding:40px 0;font-size:.85em}
+
+  .toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%) translateY(20px);
+    background:#0F172A;color:#fff;padding:10px 18px;border-radius:10px;font-size:.85em;opacity:0;
+    pointer-events:none;transition:.2s;max-width:88vw;text-align:center;z-index:99}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+  @media (max-width:640px){
+    .app{padding:14px 12px 56px}
+    .brand small{display:none}
+    #chart{height:300px}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <header class="topbar">
+    <div class="brand"><span class="dot"></span>小老师 <small>数据可视化</small></div>
+  </header>
+
+  <!-- 上传 -->
+  <section class="card">
+    <div class="drop" id="drop">
+      <div class="big">📊</div>
+      <div class="t1">把 Excel / CSV / Word 拖进来</div>
+      <div class="t2">或者点击选择文件</div>
+      <div class="t3">支持 .xlsx .csv .docx（Word 会自动读取里面的表格），单文件 ≤ 20MB</div>
+    </div>
+    <input type="file" id="file" accept=".xlsx,.xlsm,.csv,.docx" hidden>
+
+    <div class="filebar" id="filebar">
+      <span class="name" id="fileName"></span>
+      <span id="fileMeta"></span>
+      <span class="grow"></span>
+      <button class="ghost" id="change">换一个文件</button>
+    </div>
+
+    <div class="sheets" id="sheets"></div>
+  </section>
+
+  <!-- 图表区 -->
+  <section class="card" id="workspace" hidden>
+    <div class="config">
+      <div class="field">
+        <label for="dim">分组维度（横轴）</label>
+        <select id="dim"></select>
+      </div>
+      <div class="field">
+        <label for="agg">计算方式</label>
+        <select id="agg">
+          <option value="sum">求和</option>
+          <option value="avg">平均值</option>
+          <option value="count">计数</option>
+          <option value="max">最大值</option>
+          <option value="min">最小值</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="topn">最多显示</label>
+        <select id="topn">
+          <option value="8">8 项</option>
+          <option value="12" selected>12 项</option>
+          <option value="20">20 项</option>
+          <option value="30">30 项</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="field">
+      <label>数值指标（可多选；不选则统计记录数）</label>
+      <div class="metrics" id="metrics"></div>
+    </div>
+
+    <div class="field">
+      <label>图表类型</label>
+      <div class="types" id="types"></div>
+    </div>
+
+    <div class="chartwrap">
+      <div id="chart"></div>
+      <div id="chartEmpty" class="empty">上传文件后自动出图</div>
+    </div>
+
+    <div class="insights" id="insights"></div>
+    <p class="note" id="note"></p>
+
+    <div class="toolbar">
+      <span class="grow"></span>
+      <button class="ghost" id="savePng">下载图片 PNG</button>
+      <button class="ghost" id="saveCsv">导出数据 CSV</button>
+    </div>
+
+    <details class="preview">
+      <summary>查看原始数据预览（前 12 行）</summary>
+      <div class="tablebox" id="tablebox"></div>
+    </details>
+  </section>
+</div>
+<div class="toast" id="toast"></div>
+
+<script src="static/vendor/echarts.min.js"></script>
+<script>
+(function () {
+  "use strict";
+
+  var $ = function (s) { return document.querySelector(s); };
+
+  var TYPES = [
+    { id: "bar", label: "柱状图", icon: "▮" },
+    { id: "hbar", label: "条形图", icon: "☰" },
+    { id: "line", label: "折线图", icon: "↗" },
+    { id: "area", label: "面积图", icon: "◭" },
+    { id: "pie", label: "饼图", icon: "◕" },
+    { id: "doughnut", label: "环形图", icon: "◎" },
+    { id: "scatter", label: "散点图", icon: "⁘" }
+  ];
+
+  var PALETTE = {
+    adult: ["#2563EB", "#0EA5E9", "#10B981", "#F59E0B", "#8B5CF6", "#EF4444", "#14B8A6", "#F472B6"]
+  };
+
+  var state = {
+    dataset: null,
+    sheet: "",
+    sheetData: null,
+    dim: "",
+    metrics: [],
+    agg: "sum",
+    chartType: "bar",
+    topn: 12,
+    chart: null,
+    lastChart: null
+  };
+
+  var chartEl = $("#chart");
+
+  /* ---------------- 通用 ---------------- */
+
+  function showToast(msg) {
+    var t = $("#toast");
+    t.textContent = msg;
+    t.classList.add("show");
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(function () { t.classList.remove("show"); }, 2600);
+  }
+
+  function el(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text !== undefined) n.textContent = text;
+    return n;
+  }
+
+  /* ---------------- 上传 ---------------- */
+
+  var drop = $("#drop"), fileInput = $("#file");
+
+  drop.addEventListener("click", function () { fileInput.click(); });
+  $("#change").addEventListener("click", function () { fileInput.click(); });
+
+  ["dragenter", "dragover"].forEach(function (ev) {
+    drop.addEventListener(ev, function (e) { e.preventDefault(); drop.classList.add("over"); });
+  });
+  ["dragleave", "drop"].forEach(function (ev) {
+    drop.addEventListener(ev, function (e) { e.preventDefault(); drop.classList.remove("over"); });
+  });
+  drop.addEventListener("drop", function (e) {
+    var f = e.dataTransfer.files && e.dataTransfer.files[0];
+    if (f) upload(f);
+  });
+  fileInput.addEventListener("change", function () {
+    if (fileInput.files[0]) upload(fileInput.files[0]);
+    fileInput.value = "";
+  });
+
+  function upload(file) {
+    var ok = /\.(xlsx|xlsm|csv|docx)$/i.test(file.name);
+    if (!ok) { showToast("只支持 xlsx / csv / docx"); return; }
+    if (file.size > 20 * 1024 * 1024) { showToast("文件超过 20MB"); return; }
+
+    drop.querySelector(".t1").textContent = "解析中…";
+    var fd = new FormData();
+    fd.append("file", file);
+
+    fetch("api/dataviz/upload", { method: "POST", body: fd })
+      .then(function (r) {
+        return r.json().then(function (d) {
+          if (!r.ok) throw new Error(d.detail || "解析失败");
+          return d;
+        });
+      })
+      .then(function (data) {
+        loadDataset(data, file);
+      })
+      .catch(function (err) {
+        showToast(err.message || "上传失败");
+        drop.querySelector(".t1").textContent = "把 Excel / CSV / Word 拖进来";
+      });
+  }
+
+  function loadDataset(data, file) {
+    state.dataset = data.dataset;
+    state.sheet = data.default_sheet;
+    state.sheetData = data.dataset.sheets.filter(function (s) {
+      return s.name === state.sheet;
+    })[0] || data.dataset.sheets[0];
+
+    drop.style.display = "none";
+    $("#filebar").classList.add("show");
+    $("#fileName").textContent = data.dataset.filename;
+    $("#fileMeta").textContent =
+      data.dataset.sheets.length + " 张表 · " + state.sheetData.row_count + " 行 × " +
+      state.sheetData.columns.length + " 列";
+    $("#workspace").hidden = false;
+
+    renderSheets();
+    applySuggest(data.suggest);
+    renderPreview();
+  }
+
+  function renderSheets() {
+    var box = $("#sheets");
+    box.innerHTML = "";
+    state.dataset.sheets.forEach(function (s) {
+      var b = el("button", "sheet" + (s.name === state.sheet ? " on" : ""), s.name);
+      b.type = "button";
+      b.addEventListener("click", function () { switchSheet(s.name); });
+      box.appendChild(b);
+    });
+  }
+
+  function switchSheet(name) {
+    state.sheet = name;
+    state.sheetData = state.dataset.sheets.filter(function (s) { return s.name === name; })[0];
+    $("#fileMeta").textContent =
+      state.dataset.sheets.length + " 张表 · " + state.sheetData.row_count + " 行 × " +
+      state.sheetData.columns.length + " 列";
+    renderSheets();
+    renderPreview();
+
+    post("/api/dataviz/suggest", { id: state.dataset.id, sheet: name })
+      .then(function (sug) { applySuggest(sug); })
+      .catch(function (e) { showToast(e.message); });
+  }
+
+  /* ---------------- 配置 ---------------- */
+
+  function applySuggest(sug) {
+    state.dim = sug.dim || "";
+    state.metrics = (sug.metrics || []).slice(0, 2);
+    state.agg = sug.agg || "sum";
+    state.chartType = sug.chart_type || "bar";
+
+    var dimSel = $("#dim");
+    dimSel.innerHTML = "";
+    var cols = (sug.category_columns || []).concat(sug.date_columns || []);
+    if (!cols.length) cols = state.sheetData.columns.map(function (c) { return c.name; });
+    cols.forEach(function (c) {
+      var o = el("option", null, c);
+      o.value = c;
+      if (c === state.dim) o.selected = true;
+      dimSel.appendChild(o);
+    });
+
+    $("#agg").value = state.agg;
+    renderMetrics(sug.numeric_columns || []);
+    renderTypes();
+    refresh();
+  }
+
+  function renderMetrics(nums) {
+    var box = $("#metrics");
+    box.innerHTML = "";
+    if (!nums.length) {
+      box.appendChild(el("span", "note", "这份数据里没有数值列，将按记录数出图"));
+      return;
+    }
+    nums.forEach(function (c) {
+      var b = el("button", "metric" + (state.metrics.indexOf(c) >= 0 ? " on" : ""), c);
+      b.type = "button";
+      b.addEventListener("click", function () {
+        var i = state.metrics.indexOf(c);
+        if (i >= 0) state.metrics.splice(i, 1);
+        else {
+          if (state.chartType === "scatter" && state.metrics.length >= 2) state.metrics.shift();
+          else if (state.metrics.length >= 3) state.metrics.shift();
+          state.metrics.push(c);
+        }
+        renderMetrics(nums);
+        refresh();
+      });
+      box.appendChild(b);
+    });
+  }
+
+  function renderTypes() {
+    var box = $("#types");
+    box.innerHTML = "";
+    TYPES.forEach(function (t) {
+      var b = el("button", "type" + (state.chartType === t.id ? " on" : ""), t.icon + " " + t.label);
+      b.type = "button";
+      b.addEventListener("click", function () {
+        state.chartType = t.id;
+        renderTypes();
+        if (t.id === "scatter" && state.metrics.length < 2) {
+          showToast("散点图需要勾选两个数值列（X 和 Y）");
+        }
+        refresh();
+      });
+      box.appendChild(b);
+    });
+  }
+
+  ["dim", "agg", "topn"].forEach(function (id) {
+    $("#" + id).addEventListener("change", function () {
+      if (id === "dim") state.dim = $("#dim").value;
+      if (id === "agg") state.agg = $("#agg").value;
+      if (id === "topn") state.topn = Number($("#topn").value);
+      refresh();
+    });
+  });
+
+  /* ---------------- 请求 ---------------- */
+
+  function post(url, body) {
+    return fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body)
+    }).then(function (r) {
+      return r.json().then(function (d) {
+        if (!r.ok) throw new Error(d.detail || "请求失败");
+        return d;
+      });
+    });
+  }
+
+  function refresh() {
+    if (!state.dataset || !state.dim) return;
+    post("/api/dataviz/chart", {
+      id: state.dataset.id,
+      sheet: state.sheet,
+      dim: state.dim,
+      metrics: state.metrics,
+      agg: state.agg,
+      chart_type: state.chartType,
+      top_n: state.topn
+    }).then(function (payload) {
+      state.lastChart = payload;
+      draw();
+      renderInsights(payload.insights || []);
+      $("#note").textContent = payload.note || "";
+    }).catch(function (e) {
+      showToast(e.message);
+    });
+  }
+
+  /* ---------------- 画图 ---------------- */
+
+  function colors() { return PALETTE.adult; }
+
+  function draw() {
+    var payload = state.lastChart;
+    if (!payload) return;
+
+    if (!state.chart) state.chart = echarts.init(chartEl, null, { renderer: "canvas" });
+    $("#chartEmpty").style.display = "none";
+
+    var option = buildOption(payload);
+    state.chart.setOption(option, true);
+  }
+
+  function buildOption(p) {
+    var palette = colors();
+    var textColor = "#475569", faint = "#94A3B8";
+    var base = {
+      color: palette,
+      textStyle: { fontFamily: "-apple-system, PingFang SC, Microsoft YaHei, sans-serif" },
+      tooltip: { trigger: "axis", axisPointer: { type: "shadow" } },
+      legend: { top: 0, textStyle: { color: textColor }, show: p.series.length > 1 },
+      grid: { left: 10, right: 18, top: p.series.length > 1 ? 44 : 20, bottom: 8, containLabel: true }
+    };
+
+    if (p.chart_type === "pie" || p.chart_type === "doughnut") {
+      var s0 = p.series[0];
+      var data = p.categories.map(function (c, i) {
+        return { name: c, value: s0.data[i] };
+      });
+      return {
+        color: palette,
+        tooltip: { trigger: "item", formatter: "{b}<br/>{c}（{d}%）" },
+        legend: { type: "scroll", bottom: 0, textStyle: { color: textColor } },
+        series: [{
+          name: s0.name,
+          type: "pie",
+          radius: p.chart_type === "doughnut" ? ["42%", "68%"] : ["0%", "68%"],
+          center: ["50%", "46%"],
+          data: data,
+          label: { formatter: "{b}\n{d}%", color: textColor, fontSize: 12 },
+          itemStyle: { borderColor: "#fff", borderWidth: 2 }
+        }]
+      };
+    }
+
+    if (p.chart_type === "scatter") {
+      return {
+        color: palette,
+        textStyle: base.textStyle,
+        tooltip: {
+          trigger: "item",
+          formatter: function (o) { return p.x + "：" + o.value[0] + "<br/>" + p.y + "：" + o.value[1]; }
+        },
+        grid: { left: 12, right: 24, top: 30, bottom: 10, containLabel: true },
+        xAxis: { type: "value", name: p.x, nameTextStyle: { color: faint }, axisLabel: { color: faint },
+                 splitLine: { lineStyle: { color: "#EEF2F7" } } },
+        yAxis: { type: "value", name: p.y, nameTextStyle: { color: faint }, axisLabel: { color: faint },
+                 splitLine: { lineStyle: { color: "#EEF2F7" } } },
+        series: [{
+          type: "scatter",
+          symbolSize: 9,
+          data: p.series[0].data,
+          itemStyle: { opacity: 0.65 }
+        }]
+      };
+    }
+
+    var horizontal = p.chart_type === "hbar";
+    var catAxis = {
+      type: "category",
+      data: p.categories,
+      axisLabel: {
+        color: faint, fontSize: 11,
+        rotate: !horizontal && p.categories.length > 6 ? 34 : 0,
+        interval: 0,
+        formatter: function (v) { return v.length > 10 ? v.slice(0, 10) + "…" : v; }
+      },
+      axisLine: { lineStyle: { color: "#E2E8F0" } }
+    };
+    var valAxis = {
+      type: "value",
+      axisLabel: { color: faint, fontSize: 11 },
+      splitLine: { lineStyle: { color: "#EEF2F7" } }
+    };
+
+    var series = p.series.map(function (s) {
+      if (p.chart_type === "line" || p.chart_type === "area") {
+        return {
+          name: s.name, type: "line", data: s.data, smooth: true, symbolSize: 7,
+          areaStyle: p.chart_type === "area" ? { opacity: 0.18 } : undefined
+        };
+      }
+      return {
+        name: s.name, type: "bar", data: s.data,
+        barMaxWidth: 38,
+        itemStyle: { borderRadius: horizontal ? [0, 6, 6, 0] : [6, 6, 0, 0] }
+      };
+    });
+
+    if (horizontal) {
+      catAxis.inverse = true;
+      catAxis.axisLabel.rotate = 0;
+      catAxis.axisLabel.formatter = function (v) { return v.length > 12 ? v.slice(0, 12) + "…" : v; };
+    }
+
+    return {
+      color: palette,
+      textStyle: base.textStyle,
+      tooltip: base.tooltip,
+      legend: base.legend,
+      grid: base.grid,
+      xAxis: horizontal ? valAxis : catAxis,
+      yAxis: horizontal ? catAxis : valAxis,
+      series: series
+    };
+  }
+
+  function renderInsights(list) {
+    var box = $("#insights");
+    box.innerHTML = "";
+    list.forEach(function (t) { box.appendChild(el("span", "insight", t)); });
+  }
+
+  /* ---------------- 预览表 ---------------- */
+
+  function renderPreview() {
+    var s = state.sheetData;
+    var box = $("#tablebox");
+    box.innerHTML = "";
+    var table = el("table");
+    var thead = el("thead"), tr = el("tr");
+    s.columns.forEach(function (c) {
+      var th = el("th", null, c.name + (c.type === "number" ? " #" : ""));
+      tr.appendChild(th);
+    });
+    thead.appendChild(tr);
+    table.appendChild(thead);
+
+    var tbody = el("tbody");
+    s.preview.forEach(function (row) {
+      var r = el("tr");
+      row.forEach(function (v, i) {
+        var isNum = s.columns[i] && s.columns[i].type === "number";
+        var td = el("td", isNum ? "num" : null, v === null ? "" : String(v));
+        r.appendChild(td);
+      });
+      tbody.appendChild(r);
+    });
+    table.appendChild(tbody);
+    box.appendChild(table);
+  }
+
+  /* ---------------- 导出 ---------------- */
+
+  $("#savePng").addEventListener("click", function () {
+    if (!state.chart) return;
+    var url = state.chart.getDataURL({ type: "png", pixelRatio: 2, backgroundColor: "#fff" });
+    var a = document.createElement("a");
+    a.href = url;
+    a.download = "chart-" + Date.now() + ".png";
+    a.click();
+  });
+
+  $("#saveCsv").addEventListener("click", function () {
+    var p = state.lastChart;
+    if (!p) return;
+    var rows = [];
+    if (p.chart_type === "scatter") {
+      rows.push([p.x, p.y]);
+      p.series[0].data.forEach(function (pt) { rows.push([pt[0], pt[1]]); });
+    } else {
+      rows.push([p.dim].concat(p.series.map(function (s) { return s.name; })));
+      p.categories.forEach(function (c, i) {
+        rows.push([c].concat(p.series.map(function (s) { return s.data[i]; })));
+      });
+    }
+    var csv = rows.map(function (r) {
+      return r.map(function (v) { return '"' + String(v).replace(/"/g, '""') + '"'; }).join(",");
+    }).join("\n");
+    var blob = new Blob(["\ufeff" + csv], { type: "text/csv;charset=utf-8" });
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "chart-data.csv";
+    a.click();
+    URL.revokeObjectURL(a.href);
+  });
+
+  window.addEventListener("resize", function () {
+    if (state.chart) state.chart.resize();
+  });
+})();
+</script>
+</body>
+</html>

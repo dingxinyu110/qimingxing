@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>小老师 Agent</title>
+<style>
+  :root { --ink:#1f2d3d; --sub:#6b7c93; --line:#e3eaf2; --brand:#2e69e9; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:17px/1.7 -apple-system,"PingFang SC",sans-serif; color:var(--ink); background:#f6f9fc; }
+  header { padding:14px 18px; background:#fff; border-bottom:1px solid var(--line); position:sticky; top:0; }
+  header b { font-size:18px; }
+  header small { color:var(--sub); margin-left:8px; }
+  main { max-width:760px; margin:0 auto; padding:18px 16px 110px; }
+  .msg { margin:14px 0; display:flex; }
+  .msg.me { justify-content:flex-end; }
+  .bubble { max-width:82%; padding:10px 14px; border-radius:14px; white-space:pre-wrap; word-break:break-word; }
+  .me .bubble { background:var(--brand); color:#fff; border-bottom-right-radius:4px; }
+  .ai .bubble { background:#fff; border:1px solid var(--line); border-bottom-left-radius:4px; }
+  .meta { font-size:12px; color:var(--sub); margin-top:6px; }
+  form { position:fixed; left:0; right:0; bottom:0; background:#fff; border-top:1px solid var(--line); padding:10px; display:flex; gap:8px; }
+  input { flex:1; padding:12px 14px; font-size:17px; border:1px solid var(--line); border-radius:12px; outline:none; }
+  input:focus { border-color:var(--brand); }
+  button { padding:0 20px; font-size:17px; border:0; border-radius:12px; background:var(--brand); color:#fff; }
+  button:disabled { opacity:.5; }
+</style>
+</head>
+<body>
+<header><b>小老师 Agent</b><small>讲一个知识点，它来追问</small></header>
+<main id="log"></main>
+<form id="f">
+  <input id="q" placeholder="例如：指针就是地址" autocomplete="off" autofocus>
+  <button id="send">发送</button>
+</form>
+<script>
+const log = document.getElementById('log');
+const form = document.getElementById('f');
+const input = document.getElementById('q');
+const btn = document.getElementById('send');
+
+const sid = localStorage.getItem('dsh_session') || (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()));
+localStorage.setItem('dsh_session', sid);
+
+function add(who, text, meta) {
+  const wrap = document.createElement('div');
+  wrap.className = 'msg ' + (who === 'me' ? 'me' : 'ai');
+  const b = document.createElement('div');
+  b.className = 'bubble';
+  b.textContent = text;
+  wrap.appendChild(b);
+  if (meta) {
+    const m = document.createElement('div');
+    m.className = 'meta';
+    m.textContent = meta;
+    wrap.appendChild(m);
+  }
+  log.appendChild(wrap);
+  window.scrollTo(0, document.body.scrollHeight);
+}
+
+form.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const text = input.value.trim();
+  if (!text) return;
+  input.value = '';
+  add('me', text);
+  btn.disabled = true;
+
+  try {
+    const r = await fetch('./api/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ session_id: sid, user_id: 'demo', text })
+    });
+    const data = await r.json();
+    if (!r.ok) throw new Error(r.status === 401 ? '请先返回首页登录，再使用 AI 对话。' : data.error || r.status);
+    const meta = `${data.steps} 步 · ${data.tools.length ? data.tools.join(' → ') : '无工具'} · ¥${data.cost} · ${data.ms}ms`;
+    add('ai', data.reply, meta);
+  } catch (err) {
+    add('ai', '出错了：' + err.message, '');
+  } finally {
+    btn.disabled = false;
+    input.focus();
+  }
+});
+</script>
+</body>
+</html>

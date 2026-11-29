@@ -1,0 +1,548 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#2f9d67">
+<title>拍摄与编辑 · 小老师</title>
+<style>
+  :root{--bg:#f5f8fc;--panel:#fff;--text:#20314d;--muted:#7c8ba2;--line:#dfe8f2;
+        --accent:#2e69e9;--accent-soft:#eaf1ff;--green:#35a86c;--warm:#ef8d43;
+        --radius:20px;--shadow:0 18px 55px rgba(33,56,92,.1);--font:16px}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font-size:var(--font);line-height:1.6;
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}
+  button{font:inherit;cursor:pointer}
+  .wrap{max-width:1000px;margin:0 auto;padding:18px 16px 40px}
+  .top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+  .back{color:var(--muted);text-decoration:none;font-size:.82rem}
+  .brand{font-weight:800}
+  .brand small{color:var(--muted);font-weight:500;font-size:.7rem;margin-left:6px}
+  .spacer{flex:1}
+  .modes{display:flex;gap:3px;background:#fff;border:1px solid var(--line);border-radius:999px;padding:3px}
+  .modes button{border:0;background:transparent;color:var(--muted);padding:6px 13px;border-radius:999px;font-size:.76rem}
+  .modes button.on{background:var(--accent);color:#fff;font-weight:700}
+
+  .card{background:var(--panel);border-radius:var(--radius);box-shadow:var(--shadow);padding:16px;margin-bottom:14px}
+  .entry{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+  @media(max-width:640px){.entry{grid-template-columns:1fr}}
+  .entry button{border:1px solid var(--line);background:#fff;border-radius:16px;padding:22px 14px;text-align:left;transition:.15s}
+  .entry button:hover{border-color:var(--accent);transform:translateY(-2px)}
+  .entry .ico{font-size:1.6rem}
+  .entry b{display:block;margin-top:6px}
+  .entry span{color:var(--muted);font-size:.8rem}
+
+  .stage{background:#0d1626;border-radius:var(--radius);overflow:hidden;position:relative;margin-bottom:12px;
+         display:flex;align-items:center;justify-content:center;min-height:300px}
+  .stage video,.stage img{max-width:100%;max-height:60vh;display:block}
+  #canvas{max-width:100%;max-height:60vh;display:block;touch-action:none;cursor:grab}
+
+  .tools{display:flex;flex-direction:column;gap:10px}
+  .tabs{display:flex;gap:6px;border-bottom:1px solid var(--line);padding-bottom:8px}
+  .tabs button{border:0;background:transparent;color:var(--muted);padding:6px 12px;border-radius:9px;font-size:.86rem}
+  .tabs button.on{background:var(--accent-soft);color:var(--accent);font-weight:700}
+  .pane{display:none;gap:10px;flex-direction:column}
+  .pane.on{display:flex}
+  .row{display:flex;gap:9px;flex-wrap:wrap;align-items:center}
+  .btn{border:0;border-radius:12px;padding:9px 16px;background:var(--accent);color:#fff;font-weight:700;font-size:.86rem}
+  .btn.ghost{background:#fff;border:1px solid var(--line);color:var(--muted);font-weight:500}
+  .btn:disabled{opacity:.45;cursor:not-allowed}
+  .chip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:5px 13px;font-size:.8rem;color:var(--muted)}
+  .chip.on{background:var(--accent-soft);border-color:var(--accent);color:var(--accent);font-weight:700}
+  .slider{display:flex;align-items:center;gap:10px;font-size:.82rem;color:var(--muted)}
+  .slider input{flex:1;accent-color:var(--accent)}
+  .slider b{width:44px;text-align:right;color:var(--text);font-variant-numeric:tabular-nums}
+
+  .sheet{position:fixed;inset:0;background:rgba(13,22,38,.45);display:none;align-items:flex-end;z-index:20}
+  .sheet.on{display:flex}
+  .sheet .inner{background:#fff;width:100%;border-radius:20px 20px 0 0;padding:18px 18px 26px;max-width:560px;margin:0 auto}
+  .sheet h3{margin:0 0 12px;font-size:1rem}
+  .sheet .btn{width:100%;margin-top:8px}
+  .toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:#20314d;color:#fff;
+    padding:10px 18px;border-radius:10px;font-size:.84rem;opacity:0;transition:.2s;pointer-events:none;z-index:30}
+  .toast.show{opacity:1}
+  .note{color:var(--muted);font-size:.76rem}
+  .hide{display:none!important}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="top">
+    <a class="back" href="../index.html">← 返回首页</a>
+    <div class="brand">拍摄与编辑<small>拍照 / 相册 / 裁剪调色 / 拼图</small></div>
+    <span class="spacer"></span>
+  </div>
+
+  <!-- 入口 -->
+  <section class="card" id="home">
+    <div class="entry">
+      <button id="btnCam">
+        <span class="ico">📷</span>
+        <b>拍照</b>
+        <span>打开摄像头，拍完直接编辑</span>
+      </button>
+      <button id="btnAlbum">
+        <span class="ico">🖼️</span>
+        <b>从相册选</b>
+        <span>选一张照片，进入编辑</span>
+      </button>
+      <button id="btnCollage">
+        <span class="ico">🧩</span>
+        <b>拼图</b>
+        <span>2~4 张拼成一张</span>
+      </button>
+    </div>
+    <p class="note" style="margin:12px 0 0">照片只在你的设备上处理，不会上传。</p>
+  </section>
+
+  <!-- 相机 -->
+  <section class="card hide" id="camera">
+    <div class="stage"><video id="video" autoplay playsinline muted></video></div>
+    <div class="row">
+      <button class="btn" id="shutter">拍照</button>
+      <button class="btn ghost" id="camClose">取消</button>
+      <span class="spacer"></span>
+      <button class="btn ghost" id="camFlip">切换摄像头</button>
+    </div>
+  </section>
+
+  <!-- 编辑器 -->
+  <section class="card hide" id="editor">
+    <div class="stage"><canvas id="canvas"></canvas></div>
+
+    <div class="tools">
+      <div class="tabs" id="tabs">
+        <button data-t="basic" class="on">基础</button>
+        <button data-t="beauty">美颜</button>
+        <button data-t="filter">滤镜</button>
+        <button data-t="fun">创意</button>
+        <button data-t="crop">裁剪</button>
+      </div>
+
+      <div class="pane on" id="pane-basic">
+        <div class="row">
+          <button class="chip" id="rotL">↺ 左转</button>
+          <button class="chip" id="rotR">↻ 右转</button>
+          <button class="chip" id="flip">⇋ 翻转</button>
+          <button class="chip" id="reset">还原</button>
+        </div>
+        <div class="slider">亮度<input type="range" id="bright" min="0.6" max="1.5" step="0.02" value="1"><b id="brightV">1.00</b></div>
+        <div class="slider">对比度<input type="range" id="contrast" min="0.6" max="1.5" step="0.02" value="1"><b id="contrastV">1.00</b></div>
+        <div class="slider">饱和度<input type="range" id="saturate" min="0" max="2" step="0.02" value="1"><b id="saturateV">1.00</b></div>
+      </div>
+
+      <div class="pane" id="pane-beauty">
+        <div class="slider">磨皮<input type="range" id="smooth" min="0" max="1" step="0.02" value="0"><b id="smoothV">0.00</b></div>
+        <div class="slider">美白<input type="range" id="whiten" min="0" max="1" step="0.02" value="0"><b id="whitenV">0.00</b></div>
+        <div class="slider">红润<input type="range" id="rosy" min="0" max="1" step="0.02" value="0"><b id="rosyV">0.00</b></div>
+        <p class="note" style="margin:0">轻一点更自然，磨皮拉满会糊。</p>
+      </div>
+
+      <div class="pane" id="pane-fun">
+        <div class="row" id="stickers"></div>
+        <div class="row">
+          <input id="textInput" placeholder="输入文字" style="flex:1;min-width:140px;border:1px solid var(--line);border-radius:10px;padding:8px 11px;font:inherit;font-size:.86rem;outline:none">
+          <input type="color" id="colorPick" value="#ffffff" style="width:38px;height:34px;border:1px solid var(--line);border-radius:9px;background:#fff">
+          <button class="chip" id="addText">加文字</button>
+        </div>
+        <div class="row">
+          <button class="chip" id="penBtn">✏️ 涂鸦</button>
+          <button class="chip" id="undoBtn">撤销</button>
+          <button class="chip" id="clearBtn">清空贴纸</button>
+          <span class="note">选中贴纸/文字后可拖动位置</span>
+        </div>
+      </div>
+
+      <div class="pane" id="pane-filter">
+        <div class="row" id="presets"></div>
+      </div>
+
+      <div class="pane" id="pane-crop">
+        <div class="row" id="ratios"></div>
+        <div class="slider">缩放<input type="range" id="zoom" min="1" max="2.5" step="0.02" value="1"><b id="zoomV">1.00</b></div>
+        <p class="note" style="margin:0">在画面上拖动可以调整位置</p>
+      </div>
+    </div>
+
+    <div class="row" style="margin-top:14px">
+      <button class="btn" id="save">完成</button>
+      <button class="btn ghost" id="backHome">取消</button>
+    </div>
+  </section>
+
+  <!-- 拼图 -->
+  <section class="card hide" id="collage">
+    <div class="stage"><canvas id="collageCanvas"></canvas></div>
+    <div class="row">
+      <button class="btn" id="pickMore">选择 2~4 张</button>
+      <button class="btn ghost" id="collageCancel">取消</button>
+      <span class="spacer"></span>
+      <span class="note" id="collageInfo"></span>
+    </div>
+    <input type="file" id="collageFiles" accept="image/*" multiple hidden>
+  </section>
+</div>
+
+<!-- 保存弹层 -->
+<div class="sheet" id="sheet">
+  <div class="inner">
+    <h3>保存 / 下一步</h3>
+    <button class="btn" id="doDownload">保存到设备</button>
+    <button class="btn ghost" id="doShare">分享</button>
+    <button class="btn ghost" id="doOCR">去识题（识别文字）</button>
+    <button class="btn ghost" id="doClose">继续编辑</button>
+  </div>
+</div>
+
+<input type="file" id="file" accept="image/*" hidden>
+<div class="toast" id="toast"></div>
+
+<script src="editor.js"></script>
+<script>
+(function () {
+  "use strict";
+  var $ = function (s) { return document.querySelector(s); };
+
+  var S = {
+    editor: null, stream: null, facing: "environment",
+    img: null, lastBlob: null, collageImgs: [], tool: "pan", stroke: null, drag: null
+  };
+
+  function toast(t) { var e = $("#toast"); e.textContent = t; e.classList.add("show"); clearTimeout(toast._t); toast._t = setTimeout(function () { e.classList.remove("show"); }, 2200); }
+  function show(id) { ["home", "camera", "editor", "collage"].forEach(function (x) { $("#" + x).classList.toggle("hide", x !== id); }); }
+
+  /* ---------- 入口 ---------- */
+  $("#btnCam").addEventListener("click", openCamera);
+  $("#btnAlbum").addEventListener("click", function () { $("#file").click(); });
+  $("#btnCollage").addEventListener("click", function () { show("collage"); $("#collageFiles").click(); });
+
+  $("#file").addEventListener("change", function () {
+    var f = this.files && this.files[0];
+    if (f) loadImageFile(f);
+    this.value = "";
+  });
+
+  function loadImageFile(file) {
+    var url = URL.createObjectURL(file);
+    var img = new Image();
+    img.onload = function () {
+      URL.revokeObjectURL(url);
+      S.img = img;
+      openEditor(img);
+    };
+    img.src = url;
+  }
+
+  /* ---------- 相机 ---------- */
+  function openCamera() {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      toast("这个浏览器不支持摄像头（需 https 或 localhost）");
+      return;
+    }
+    show("camera");
+    navigator.mediaDevices.getUserMedia({
+      video: { facingMode: S.facing, width: { ideal: 1280 }, height: { ideal: 720 } },
+      audio: false
+    }).then(function (stream) {
+      S.stream = stream;
+      $("#video").srcObject = stream;
+    }).catch(function (e) {
+      toast("摄像头打不开：" + (e.name || e.message));
+      show("home");
+    });
+  }
+
+  function closeCamera() {
+    if (S.stream) S.stream.getTracks().forEach(function (t) { t.stop(); });
+    S.stream = null;
+  }
+
+  $("#shutter").addEventListener("click", function () {
+    var v = $("#video");
+    if (!v.videoWidth) { toast("摄像头还没准备好"); return; }
+    var c = document.createElement("canvas");
+    c.width = v.videoWidth; c.height = v.videoHeight;
+    c.getContext("2d").drawImage(v, 0, 0);
+    var img = new Image();
+    img.onload = function () {
+      closeCamera();
+      S.img = img;
+      openEditor(img);
+    };
+    img.src = c.toDataURL("image/jpeg", 0.95);
+  });
+
+  $("#camClose").addEventListener("click", function () { closeCamera(); show("home"); });
+  $("#camFlip").addEventListener("click", function () {
+    S.facing = S.facing === "environment" ? "user" : "environment";
+    closeCamera(); openCamera();
+  });
+
+  /* ---------- 编辑器 ---------- */
+  function openEditor(img) {
+    show("editor");
+    if (!S.editor) S.editor = new PhotoEditor($("#canvas"));
+    S.editor.load(img);
+    bindDrag();
+  }
+
+  // 基础
+  $("#rotL").addEventListener("click", function () { S.editor.rotate = (S.editor.rotate + 270) % 360; S.editor.render(); });
+  $("#rotR").addEventListener("click", function () { S.editor.rotate = (S.editor.rotate + 90) % 360; S.editor.render(); });
+  $("#flip").addEventListener("click", function () { S.editor.flipH = !S.editor.flipH; S.editor.render(); });
+  $("#reset").addEventListener("click", function () {
+    S.editor.rotate = 0; S.editor.flipH = false;
+    S.editor.brightness = 1; S.editor.contrast = 1; S.editor.saturate = 1;
+    S.editor.preset = "none"; S.editor.zoom = 1; S.editor.offsetX = 0; S.editor.offsetY = 0;
+    S.editor.smooth = 0; S.editor.whiten = 0; S.editor.rosy = 0;
+    S.editor.overlays = [];
+    syncSliders(); renderPresets(); S.editor.render();
+  });
+
+  [["bright", "brightness"], ["contrast", "contrast"], ["saturate", "saturate"]].forEach(function (pair) {
+    var el = $("#" + pair[0]);
+    el.addEventListener("input", function () {
+      S.editor[pair[1]] = Number(el.value);
+      $("#" + pair[0] + "V").textContent = Number(el.value).toFixed(2);
+      S.editor.render();
+    });
+  });
+
+  [["smooth", "smooth"], ["whiten", "whiten"], ["rosy", "rosy"]].forEach(function (pair) {
+    var el = $("#" + pair[0]);
+    el.addEventListener("input", function () {
+      S.editor[pair[1]] = Number(el.value);
+      $("#" + pair[0] + "V").textContent = Number(el.value).toFixed(2);
+      S.editor.render();
+    });
+  });
+
+  // 创意：贴纸 / 文字 / 涂鸦
+  var EMOJIS = ["⭐", "❤️", "😊", "🎉", "🌸", "🌈", "👍", "🔥"];
+  function renderStickers() {
+    var box = $("#stickers");
+    box.innerHTML = "";
+    EMOJIS.forEach(function (e) {
+      var b = document.createElement("button");
+      b.className = "chip";
+      b.textContent = e;
+      b.style.fontSize = "1.1rem";
+      b.addEventListener("click", function () { S.editor.addSticker(e); });
+      box.appendChild(b);
+    });
+  }
+
+  $("#addText").addEventListener("click", function () {
+    var t = $("#textInput").value.trim();
+    if (!t) { toast("先输入文字"); return; }
+    S.editor.addText(t, $("#colorPick").value);
+    $("#textInput").value = "";
+  });
+
+  $("#penBtn").addEventListener("click", function () {
+    S.tool = S.tool === "draw" ? "pan" : "draw";
+    this.classList.toggle("on", S.tool === "draw");
+    toast(S.tool === "draw" ? "涂鸦模式：直接在画面上画" : "已退出涂鸦");
+  });
+
+  $("#undoBtn").addEventListener("click", function () { S.editor.undo(); });
+  $("#clearBtn").addEventListener("click", function () { S.editor.overlays = []; S.editor.render(); });
+
+  function syncSliders() {
+    $("#bright").value = S.editor.brightness; $("#brightV").textContent = S.editor.brightness.toFixed(2);
+    $("#contrast").value = S.editor.contrast; $("#contrastV").textContent = S.editor.contrast.toFixed(2);
+    $("#saturate").value = S.editor.saturate; $("#saturateV").textContent = S.editor.saturate.toFixed(2);
+    $("#zoom").value = 1; $("#zoomV").textContent = "1.00";
+  }
+
+  // 滤镜
+  function renderPresets() {
+    var box = $("#presets");
+    box.innerHTML = "";
+    EDITOR_PRESETS.forEach(function (p) {
+      var b = document.createElement("button");
+      b.className = "chip" + (S.editor.preset === p.id ? " on" : "");
+      b.textContent = p.name;
+      b.addEventListener("click", function () {
+        S.editor.preset = p.id;
+        renderPresets();
+        S.editor.render();
+      });
+      box.appendChild(b);
+    });
+  }
+
+  // 裁剪比例
+  function renderRatios() {
+    var box = $("#ratios");
+    box.innerHTML = "";
+    EDITOR_RATIOS.forEach(function (r) {
+      var b = document.createElement("button");
+      b.className = "chip" + ((S.editor.ratio || 0) === r.value ? " on" : "");
+      b.textContent = r.label;
+      b.addEventListener("click", function () {
+        S.editor.setRatio(r.value);
+        renderRatios();
+      });
+      box.appendChild(b);
+    });
+  }
+
+  $("#zoom").addEventListener("input", function () {
+    S.editor.zoom = Number(this.value);
+    $("#zoomV").textContent = Number(this.value).toFixed(2);
+    S.editor.render();
+  });
+
+  // 拖动位置
+  function bindDrag() {
+    var c = $("#canvas");
+    var mode = null;
+
+    function pos(e) {
+      var r = c.getBoundingClientRect();
+      return { x: (e.clientX - r.left) / r.width, y: (e.clientY - r.top) / r.height };
+    }
+
+    function down(e) {
+      var p = pos(e);
+      if (S.tool === "draw") {
+        mode = "draw";
+        S.stroke = S.editor.startStroke(p, $("#colorPick").value, 0.012);
+        S.editor.render();
+        return;
+      }
+      var hit = S.editor.hit(p.x, p.y, c.width, c.height);
+      if (hit) {
+        mode = "drag";
+        S.drag = { o: hit, dx: hit.x - p.x, dy: hit.y - p.y };
+        return;
+      }
+      mode = "pan";
+      S.drag = { sx: p.x, sy: p.y, ox: S.editor.offsetX, oy: S.editor.offsetY };
+    }
+
+    function move(e) {
+      if (!mode) return;
+      var p = pos(e);
+      if (mode === "draw") { S.editor.addPoint(S.stroke, p); S.editor.render(); }
+      else if (mode === "drag") { S.drag.o.x = p.x + S.drag.dx; S.drag.o.y = p.y + S.drag.dy; S.editor.render(); }
+      else { S.editor.offsetX = S.drag.ox + (p.x - S.drag.sx); S.editor.offsetY = S.drag.oy + (p.y - S.drag.sy); S.editor.render(); }
+    }
+
+    function up() { mode = null; S.drag = null; }
+
+    c.addEventListener("mousedown", down);
+    window.addEventListener("mousemove", move);
+    window.addEventListener("mouseup", up);
+    c.addEventListener("touchstart", function (e) { down(e.touches[0]); }, { passive: true });
+    c.addEventListener("touchmove", function (e) { move(e.touches[0]); e.preventDefault(); }, { passive: false });
+    c.addEventListener("touchend", up);
+  }
+
+  // 标签切换
+  document.querySelectorAll("#tabs button").forEach(function (b) {
+    b.addEventListener("click", function () {
+      document.querySelectorAll("#tabs button").forEach(function (x) { x.classList.toggle("on", x === b); });
+      document.querySelectorAll(".pane").forEach(function (p) { p.classList.toggle("on", p.id === "pane-" + b.dataset.t); });
+      if (b.dataset.t === "filter") renderPresets();
+      if (b.dataset.t === "fun") renderStickers();
+      if (b.dataset.t === "crop") renderRatios();
+      S.editor.render();
+    });
+  });
+
+  $("#backHome").addEventListener("click", function () { closeCamera(); show("home"); });
+
+  /* ---------- 保存 ---------- */
+  $("#save").addEventListener("click", function () {
+    S.editor.toBlob("image/jpeg", 0.92).then(function (blob) {
+      S.lastBlob = blob;
+      $("#sheet").classList.add("on");
+    });
+  });
+
+  $("#doClose").addEventListener("click", function () { $("#sheet").classList.remove("on"); });
+
+  $("#doDownload").addEventListener("click", function () {
+    if (!S.lastBlob) return;
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(S.lastBlob);
+    a.download = "photo-" + Date.now() + ".jpg";
+    a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000);
+    toast("已保存");
+  });
+
+  $("#doShare").addEventListener("click", function () {
+    if (!S.lastBlob) return;
+    var file = new File([S.lastBlob], "photo.jpg", { type: "image/jpeg" });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      navigator.share({ files: [file], title: "分享照片" }).catch(function () {});
+    } else {
+      toast("这个浏览器不支持直接分享，请用「保存到设备」");
+    }
+  });
+
+  $("#doOCR").addEventListener("click", function () {
+    if (!S.lastBlob) return;
+    var reader = new FileReader();
+    reader.onload = function () {
+      try {
+        sessionStorage.setItem("xl_edit_image", reader.result);
+        location.href = "photo/index.html?from=edit";
+      } catch (e) {
+        toast("图片太大，请先保存再手动上传");
+      }
+    };
+    reader.readAsDataURL(S.lastBlob);
+  });
+
+  /* ---------- 拼图 ---------- */
+  $("#pickMore").addEventListener("click", function () { $("#collageFiles").click(); });
+
+  $("#collageFiles").addEventListener("change", function () {
+    var files = Array.prototype.slice.call(this.files || []).slice(0, 4);
+    this.value = "";
+    if (files.length < 2) { toast("至少选 2 张"); return; }
+    Promise.all(files.map(loadImage)).then(function (imgs) {
+      S.collageImgs = imgs;
+      drawCollage(imgs);
+      $("#collageInfo").textContent = imgs.length + " 张";
+    });
+  });
+
+  function loadImage(file) {
+    return new Promise(function (resolve) {
+      var url = URL.createObjectURL(file);
+      var img = new Image();
+      img.onload = function () { URL.revokeObjectURL(url); resolve(img); };
+      img.src = url;
+    });
+  }
+
+  function drawCollage(imgs) {
+    var c = $("#collageCanvas");
+    var cols = imgs.length <= 2 ? 2 : 2;
+    var rows = Math.ceil(imgs.length / cols);
+    var cell = 640;
+    c.width = cols * cell;
+    c.height = rows * cell;
+    var ctx = c.getContext("2d");
+    ctx.fillStyle = "#fff";
+    ctx.fillRect(0, 0, c.width, c.height);
+
+    imgs.forEach(function (img, i) {
+      var cx = (i % cols) * cell, cy = Math.floor(i / cols) * cell;
+      var s = Math.max(cell / img.width, cell / img.height);
+      var w = img.width * s, h = img.height * s;
+      ctx.drawImage(img, cx + (cell - w) / 2, cy + (cell - h) / 2, w, h);
+    });
+  }
+
+  $("#collageCancel").addEventListener("click", function () { S.collageImgs = []; show("home"); });
+})();
+</script>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a5446ea0bdb1735c',t:'MTc5MzYzNjA2NQ=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a5446ea0bdb1735c',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>

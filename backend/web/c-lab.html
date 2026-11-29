@@ -1,0 +1,427 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>C 语言 · 章节练习与监测</title>
+<style>
+  :root{--bg:#f5f8fc;--panel:#fff;--text:#20314d;--muted:#7c8ba2;--line:#dfe8f2;
+        --accent:#2e69e9;--accent-soft:#eaf1ff;--green:#35a86c;--warm:#ef8d43;--red:#e2574c;
+        --radius:20px;--shadow:0 18px 55px rgba(33,56,92,.1);--font:16px}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font-size:var(--font);line-height:1.6;
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}
+  button{font:inherit;cursor:pointer}
+  .wrap{max-width:1180px;margin:0 auto;padding:18px 16px 48px}
+  .top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+  .back{color:var(--muted);text-decoration:none;font-size:.82rem}
+  .brand{font-weight:800}
+  .brand small{color:var(--muted);font-weight:500;font-size:.7rem;margin-left:6px}
+  .spacer{flex:1}
+  .modes{display:flex;gap:3px;background:#fff;border:1px solid var(--line);border-radius:999px;padding:3px}
+  .modes button{border:0;background:transparent;color:var(--muted);padding:6px 13px;border-radius:999px;font-size:.76rem}
+  .modes button.on{background:var(--accent);color:#fff;font-weight:700}
+
+  .grid{display:grid;grid-template-columns:230px 1fr 300px;gap:16px;align-items:start}
+  @media(max-width:1000px){.grid{grid-template-columns:1fr}}
+  .box{background:var(--panel);border-radius:var(--radius);box-shadow:var(--shadow);padding:16px}
+  .box h3{margin:0 0 12px;font-size:.82rem;color:var(--muted);letter-spacing:.06em}
+
+  .ch{display:flex;align-items:center;gap:8px;padding:9px 10px;border-radius:12px;cursor:pointer;
+      border:1px solid transparent;font-size:.84rem}
+  .ch:hover{background:var(--accent-soft)}
+  .ch.on{background:var(--accent-soft);border-color:var(--accent);color:var(--accent);font-weight:700}
+  .ch b{font-weight:600;flex:1}
+  .ch .n{font-size:.7rem;color:var(--muted);background:#f0f4fa;border-radius:6px;padding:1px 6px}
+  .ch .acc{font-size:.7rem;padding:1px 6px;border-radius:6px}
+  .acc.ok{background:#e7f8ef;color:#1c6b45}
+  .acc.warn{background:#fff4e5;color:#a2621f}
+  .acc.bad{background:#fdecea;color:#a1362c}
+
+  .qhead{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+  .qhead .tag{font-size:.72rem;background:var(--accent-soft);color:var(--accent);padding:2px 9px;border-radius:7px;font-weight:700}
+  .qhead .prog{margin-left:auto;font-size:.76rem;color:var(--muted)}
+  .stem{font-size:1.02rem;margin:6px 0 14px;white-space:pre-wrap}
+  .opts{display:flex;flex-direction:column;gap:9px}
+  .opt{border:1px solid var(--line);background:#fff;border-radius:12px;padding:11px 14px;text-align:left;font-size:.9rem}
+  .opt:hover{border-color:var(--accent)}
+  .opt.on{border-color:var(--accent);background:var(--accent-soft);font-weight:700}
+  .opt.right{border-color:var(--green);background:#e7f8ef}
+  .opt.wrong{border-color:var(--red);background:#fdecea}
+  input.blank{width:100%;border:1px solid var(--line);border-radius:12px;padding:12px 14px;font:inherit;font-size:.95rem;outline:none}
+  input.blank:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+  .judge{display:flex;gap:10px}
+  .judge button{border:1px solid var(--line);background:#fff;border-radius:12px;padding:11px 26px;font-size:.92rem}
+  .judge button.on{border-color:var(--accent);background:var(--accent-soft);font-weight:700}
+  .judge button.right{border-color:var(--green);background:#e7f8ef}
+  .judge button.wrong{border-color:var(--red);background:#fdecea}
+
+  .acts{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap}
+  .btn{border:0;border-radius:12px;padding:10px 20px;background:var(--accent);color:#fff;font-weight:700;font-size:.88rem;text-decoration:none;display:inline-block}
+  .btn.ghost{background:#fff;border:1px solid var(--line);color:var(--muted);font-weight:500}
+  .fb{margin-top:14px;border-radius:12px;padding:12px 14px;font-size:.86rem}
+  .fb.ok{background:#e7f8ef;border:1px solid #bfe8d2;color:#1c6b45}
+  .fb.bad{background:#fdecea;border:1px solid #f6c9c4;color:#a1362c}
+  .fb b{display:block;margin-bottom:4px}
+
+  .stat{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px dashed var(--line);font-size:.84rem}
+  .stat:last-child{border:0}
+  .stat b{font-variant-numeric:tabular-nums}
+  .weak{border:1px solid #f6d5c4;background:#fff7ed;color:#96521f;border-radius:10px;padding:9px 11px;
+        font-size:.8rem;margin-bottom:8px}
+  .rec{font-size:.76rem;color:var(--muted);padding:5px 0;border-bottom:1px dashed var(--line);
+       display:flex;gap:6px;align-items:center}
+  .rec:last-child{border:0}
+  .rec .dot{width:6px;height:6px;border-radius:50%;flex:0 0 6px}
+  .rec .dot.ok{background:var(--green)}
+  .rec .dot.bad{background:var(--red)}
+  .mini{display:flex;gap:8px;margin-top:10px}
+  .mini button{flex:1;border:1px solid var(--line);background:#fff;border-radius:10px;padding:8px;font-size:.78rem;color:var(--muted)}
+  .empty{color:var(--muted);font-size:.84rem;text-align:center;padding:26px 0}
+  .lvls{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap}
+  .lvls button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:4px 12px;font-size:.76rem;color:var(--muted)}
+  .lvls button.on{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700}
+  .lvl{font-size:.7rem;padding:1px 8px;border-radius:6px;font-weight:700}
+  .lv1{background:#e7f8ef;color:#1c6b45}
+  .lv2{background:#eaf1ff;color:#2e69e9}
+  .lv3{background:#fdecea;color:#a1362c}
+  .code-input{width:100%;min-height:130px;border:1px solid var(--line);border-radius:12px;padding:11px;
+    font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.85rem;line-height:1.6;resize:vertical;outline:none}
+  .code-input:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+  pre.codeblock{background:#f3f7fc;border:1px solid var(--line);border-radius:10px;padding:9px 11px;
+    font-size:.78rem;white-space:pre-wrap;margin:6px 0;font-family:ui-monospace,Menlo,Consolas,monospace}
+  .toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:#20314d;color:#fff;
+    padding:10px 18px;border-radius:10px;font-size:.84rem;opacity:0;transition:.2s;pointer-events:none;z-index:9}
+  .toast.show{opacity:1}
+</style>
+<link rel="stylesheet" href="ui-refresh.css">
+</head>
+<body class="page-lab">
+<div class="wrap">
+
+  <div class="top">
+    <a class="back" href="index.html">← 返回首页</a>
+    <div class="brand">C 语言 · 章节练习<small>答题即时判分 + 薄弱点监测</small></div>
+    <span class="spacer"></span>
+    <a class="back" href="teach.html">去教学模式 →</a>
+  </div>
+
+  <div class="grid">
+    <aside class="box">
+      <h3>章节目录（谭浩强《C程序设计》第五版）</h3>
+      <div class="lvls" id="lvls">
+        <button data-l="auto" class="on">自动</button>
+        <button data-l="0">全部</button>
+        <button data-l="1">基础</button>
+        <button data-l="2">进阶</button>
+        <button data-l="3">挑战</button>
+      </div>
+      <div id="chapters"></div>
+    </aside>
+
+    <main class="box" id="main">
+      <div class="empty">← 左边选一章开始练习</div>
+    </main>
+
+    <aside class="box">
+      <h3>学习监测</h3>
+      <div id="monitor"><div class="empty">还没有作答记录</div></div>
+    </aside>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script src="c-course.js"></script>
+<script src="quiz.js"></script>
+<script>
+(function () {
+  "use strict";
+  var C = window.CCourse, Q = window.Quiz;
+  var $ = function (s) { return document.querySelector(s); };
+
+  var S = { topicId: null, queue: [], idx: 0, picked: null, input: "", answered: false, startedAt: 0,
+            session: [], level: "auto", target: 1, streak: 0, pendingProgram: null };
+
+  function toast(t) { var e = $("#toast"); e.textContent = t; e.classList.add("show"); clearTimeout(toast._t); toast._t = setTimeout(function () { e.classList.remove("show"); }, 2000); }
+
+  /* ---------- 章节列表 ---------- */
+  function renderChapters() {
+    var stats = Q.stats();
+    var map = {};
+    stats.chapters.forEach(function (c) { map[c.topicId] = c; });
+
+    var box = $("#chapters");
+    box.innerHTML = "";
+    C.chapters.forEach(function (ch) {
+      var row = document.createElement("div");
+      row.className = "ch" + (ch.id === S.topicId ? " on" : "");
+      row.innerHTML = '<b>' + ch.chapter + ' ' + ch.title + '</b><span class="n">' + ch.count + '</span>';
+      var st = map[ch.id];
+      if (st) {
+        var span = document.createElement("span");
+        var pct = Math.round(st.accuracy * 100);
+        span.className = "acc " + (pct >= 80 ? "ok" : pct >= 60 ? "warn" : "bad");
+        span.textContent = pct + "%";
+        row.appendChild(span);
+      }
+      row.addEventListener("click", function () { startChapter(ch.id); });
+      box.appendChild(row);
+    });
+  }
+
+  /* ---------- 答题 ---------- */
+  function startChapter(id) {
+    S.topicId = id;
+    var pool = C.byChapter(id);
+    if (S.level === "auto") {
+      S.target = Q.suggestStart(id);
+      S.streak = 0;
+      S.queue = Q.orderByLevel(pool, S.target);
+    } else {
+      S.queue = S.level ? pool.filter(function (q) { return q.level === S.level; }) : pool.slice();
+    }
+    S.idx = 0;
+    S.session = [];
+    renderChapters();
+    renderQuestion();
+  }
+
+  function renderQuestion() {
+    var main = $("#main");
+    if (!S.queue.length) { main.innerHTML = '<div class="empty">这一章还没有题目</div>'; return; }
+    if (S.idx >= S.queue.length) { renderSummary(); return; }
+
+    var q = S.queue[S.idx];
+    var topic = C.topics.filter(function (t) { return t.id === q.topicId; })[0] || {};
+    S.picked = null; S.input = ""; S.answered = false; S.startedAt = Date.now();
+
+    var LV = { 1: "基础", 2: "进阶", 3: "挑战" };
+    var html = '<div class="qhead"><span class="tag">' + topic.grade + ' · ' + topic.title + '</span>' +
+      '<span class="lvl lv' + (q.level || 1) + '">' + (LV[q.level] || "基础") + '</span>' +
+      (S.level === "auto" ? '<span class="lvl" style="background:#eef3f9;color:#7c8ba2">自动 · ' + (LV[S.target] || "基础") + '</span>' : '') +
+      '<span class="prog">' + (S.idx + 1) + ' / ' + S.queue.length + '</span></div>' +
+      '<div class="stem">' + q.stem + '</div>';
+
+    if (q.type === "choice") {
+      html += '<div class="opts">' + q.options.map(function (o, i) {
+        return '<button class="opt" data-i="' + i + '">' + String.fromCharCode(65 + i) + ". " + o + '</button>';
+      }).join("") + '</div>';
+    } else if (q.type === "judge") {
+      html += '<div class="judge"><button data-v="对">对</button><button data-v="错">错</button></div>';
+    } else if (q.type === "program") {
+      html += '<div class="q" style="color:var(--muted);font-size:.8rem">写出完整代码（系统会检查关键结构，再对照参考答案自评）</div>' +
+              '<textarea class="code-input" id="blank" placeholder="在这里写 C 代码…"></textarea>';
+    } else {
+      html += '<input class="blank" id="blank" placeholder="' + (q.type === "code" ? "写出程序输出结果" : q.type === "fill" ? "补全代码片段" : "填写答案") + '">';
+    }
+
+    html += '<div class="acts"><button class="btn" id="submit">提交答案</button>' +
+            '<button class="btn ghost" id="skip">不会，看解析</button></div><div id="fb"></div>';
+
+    main.innerHTML = html;
+
+    if (q.type === "choice") {
+      main.querySelectorAll(".opt").forEach(function (b) {
+        b.addEventListener("click", function () {
+          if (S.answered) return;
+          main.querySelectorAll(".opt").forEach(function (x) { x.classList.remove("on"); });
+          b.classList.add("on");
+          S.picked = b.dataset.i;
+          S.input = q.options[Number(b.dataset.i)];
+        });
+      });
+    } else if (q.type === "judge") {
+      main.querySelectorAll(".judge button").forEach(function (b) {
+        b.addEventListener("click", function () {
+          if (S.answered) return;
+          main.querySelectorAll(".judge button").forEach(function (x) { x.classList.remove("on"); });
+          b.classList.add("on");
+          S.picked = b.dataset.v;
+          S.input = b.dataset.v;
+        });
+      });
+    } else {
+      main.querySelector("#blank").addEventListener("input", function (e) { S.input = e.target.value; });
+      main.querySelector("#blank").focus();
+    }
+
+    main.querySelector("#submit").addEventListener("click", function () { grade(q, false); });
+    main.querySelector("#skip").addEventListener("click", function () { grade(q, true); });
+  }
+
+  function grade(q, skipped) {
+    if (S.answered) return;
+    if (!skipped && !String(S.input).trim()) { toast("先作答或点「不会」"); return; }
+
+    if (q.type === "program" && !skipped) { gradeProgram(q); return; }
+
+    S.answered = true;
+
+    var ms = Date.now() - S.startedAt;
+    var res = skipped ? { ok: false, expected: q.answer } : Q.check(q, S.input);
+    S.session.push({ qid: q.id, ok: res.ok, ms: ms });
+    Q.record({ qid: q.id, topicId: q.topicId, chapter: q.chapter, type: q.type, ok: res.ok, ms: ms, input: S.input });
+
+    // 标记选项
+    var main = $("#main");
+    if (q.type === "choice") {
+      main.querySelectorAll(".opt").forEach(function (b) {
+        var i = Number(b.dataset.i);
+        var letter = String.fromCharCode(65 + i);
+        if (letter === String(q.answer).toUpperCase()) b.classList.add("right");
+        else if (b.classList.contains("on")) b.classList.add("wrong");
+      });
+    }
+    if (q.type === "judge") {
+      main.querySelectorAll(".judge button").forEach(function (b) {
+        if (b.dataset.v === q.answer) b.classList.add("right");
+        else if (b.classList.contains("on")) b.classList.add("wrong");
+      });
+    }
+
+    var fb = main.querySelector("#fb");
+    fb.className = "fb " + (res.ok ? "ok" : "bad");
+    fb.innerHTML = "<b>" + (res.ok ? "✅ 答对了" : "❌ 答错了") + "</b>" +
+      (res.ok ? "" : "正确答案：" + (q.options ? String.fromCharCode(65 + q.options.indexOf(q.answer)) + ". " : "") + q.answer + "<br>") +
+      (skipped ? "（本题按不会处理）<br>" : "") +
+      "解析：" + q.why;
+
+    main.querySelector("#submit").textContent = S.idx + 1 >= S.queue.length ? "看本章小结" : "下一题";
+    main.querySelector("#submit").onclick = function () { S.idx += 1; renderQuestion(); };
+    main.querySelector("#skip").style.display = "none";
+    renderMonitor();
+    renderChapters();
+  }
+
+  function gradeProgram(q) {
+    var res = Q.checkProgram(q, S.input);
+    var main = $("#main");
+    var fb = main.querySelector("#fb");
+    var lines = [];
+    if (res.missing.length) lines.push("缺少关键结构：" + res.missing.join("、"));
+    if (res.forbidden.length) lines.push("出现了不该有的写法：" + res.forbidden.join("、"));
+    if (!lines.length) lines.push("关键结构都写到了。");
+
+    fb.className = "fb " + (res.ok ? "ok" : "bad");
+    fb.innerHTML = "<b>" + (res.ok ? "✅ 结构检查通过" : "⚠ 结构检查没通过") + "</b>" +
+      lines.join("<br>") + "<br><br><b>参考答案</b><pre class=\"codeblock\">" + q.reference + "</pre>" +
+      "<div class=\"acts\"><button class=\"btn\" id=\"self-ok\">对照后，我写对了</button>" +
+      "<button class=\"btn ghost\" id=\"self-bad\">还不对，重写</button></div>";
+
+    main.querySelector("#submit").style.display = "none";
+    main.querySelector("#skip").style.display = "none";
+
+    main.querySelector("#self-ok").addEventListener("click", function () { finishProgram(q, true); });
+    main.querySelector("#self-bad").addEventListener("click", function () {
+      main.querySelector("#fb").innerHTML = "";
+      S.input = "";
+      S.answered = false;
+      renderQuestion();
+    });
+  }
+
+  function finishProgram(q, ok) {
+    S.answered = true;
+    var ms = Date.now() - S.startedAt;
+    Q.record({ qid: q.id, topicId: q.topicId, chapter: q.chapter, type: "program", ok: ok, ms: ms, input: S.input });
+    S.session.push({ qid: q.id, ok: ok, ms: ms });
+    renderMonitor();
+    renderChapters();
+
+    var main = $("#main");
+    main.querySelector("#submit").textContent = S.idx + 1 >= S.queue.length ? "看本章小结" : "下一题";
+    main.querySelector("#submit").style.display = "";
+    main.querySelector("#submit").onclick = function () { S.idx += 1; renderQuestion(); };
+  }
+
+  function renderSummary() {
+    var total = S.session.length;
+    var ok = S.session.filter(function (x) { return x.ok; }).length;
+    var pct = total ? Math.round(ok / total * 100) : 0;
+    var topic = C.topics.filter(function (t) { return t.id === S.topicId; })[0] || {};
+    var advice = pct >= 80 ? "这一章掌握得不错，可以直接去教学模式讲给 AI 听。"
+      : pct >= 60 ? "基本能做题，但还有漏洞，建议回教学模式把这一章讲一遍。"
+      : "这一章还不稳，先看解析，再用教学模式讲一次。";
+
+    $("#main").innerHTML = '<div class="qhead"><span class="tag">' + topic.grade + ' · 本章小结</span></div>' +
+      '<div class="stem">正确 ' + ok + " / " + total + " 题（" + pct + "%）</div>" +
+      '<div class="fb ' + (pct >= 60 ? "ok" : "bad") + '"><b>' + advice + '</b>' +
+      '刚才错的题已经记进监测面板，下次会出现在「薄弱章节」里。</div>' +
+      '<div class="acts"><a class="btn" href="teach.html">去教学模式讲一遍 →</a>' +
+      '<button class="btn ghost" id="again">再做一遍本章</button></div>';
+
+    $("#again").addEventListener("click", function () { startChapter(S.topicId); });
+  }
+
+  /* ---------- 监测面板 ---------- */
+  function renderMonitor() {
+    var s = Q.stats();
+    var box = $("#monitor");
+    box.innerHTML = "";
+
+    if (!s.total) { box.innerHTML = '<div class="empty">还没有作答记录</div>'; return; }
+
+    function row(label, value) {
+      var d = document.createElement("div");
+      d.className = "stat";
+      d.innerHTML = "<span>" + label + "</span><b>" + value + "</b>";
+      box.appendChild(d);
+    }
+    row("已答题数", s.total);
+    row("正确率", Math.round(s.accuracy * 100) + "%");
+    if (s.guessed) row("疑似乱选（2秒内答错）", s.guessed + " 次");
+
+    if (s.weak.length) {
+      var t = document.createElement("h3");
+      t.textContent = "薄弱章节";
+      t.style.marginTop = "14px";
+      box.appendChild(t);
+      s.weak.slice(0, 3).forEach(function (c) {
+        var d = document.createElement("div");
+        d.className = "weak";
+        d.innerHTML = "第" + c.chapter.replace("第", "") + " · 正确率 " + Math.round(c.accuracy * 100) + "%（" + c.correct + "/" + c.total + "）";
+        box.appendChild(d);
+      });
+    }
+
+    var h = document.createElement("h3");
+    h.textContent = "最近作答";
+    h.style.marginTop = "14px";
+    box.appendChild(h);
+    s.recent.forEach(function (r) {
+      var d = document.createElement("div");
+      d.className = "rec";
+      var mm = Math.floor(r.ms / 1000);
+      d.innerHTML = '<span class="dot ' + (r.ok ? "ok" : "bad") + '"></span>' +
+        (r.ok ? "答对" : "答错") + " · " + r.chapter + " · " + mm + "s";
+      box.appendChild(d);
+    });
+
+    var mini = document.createElement("div");
+    mini.className = "mini";
+    mini.innerHTML = '<button id="export">导出记录</button><button id="clear">清空</button>';
+    box.appendChild(mini);
+
+    mini.querySelector("#export").addEventListener("click", function () {
+      var data = JSON.stringify(Q.read(), null, 2);
+      var blob = new Blob([data], { type: "application/json" });
+      var a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "c-quiz-monitor.json";
+      a.click();
+      URL.revokeObjectURL(a.href);
+    });
+    mini.querySelector("#clear").addEventListener("click", function () {
+      if (!confirm("确定清空所有作答记录？")) return;
+      Q.reset();
+      renderMonitor();
+      renderChapters();
+    });
+  }
+
+  renderChapters();
+  renderMonitor();
+})();
+</script>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a5446d1c9834d79b',t:'MTc5MzYzNjAwMw=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a5446d1c9834d79b',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
